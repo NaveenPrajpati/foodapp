@@ -1,71 +1,34 @@
 import React from 'react';
-import {GestureResponderEvent, TextStyle} from 'react-native';
+import {GestureResponderEvent, StyleProp, TextStyle} from 'react-native';
+import {Entypo} from '@react-native-vector-icons/entypo/static';
+import {Feather} from '@react-native-vector-icons/feather/static';
+import {FontAwesome} from '@react-native-vector-icons/fontawesome/static';
+import {MaterialIcons} from '@react-native-vector-icons/material-icons/static';
 
-// Import the necessary icon sets from 'react-native-vector-icons'
-import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
-import FontAwesome from 'react-native-vector-icons/FontAwesome';
-import Ionicons from 'react-native-vector-icons/Ionicons';
-import FontAwesome5 from 'react-native-vector-icons/FontAwesome5';
-import AntDesign from 'react-native-vector-icons/AntDesign';
-import Entypo from 'react-native-vector-icons/Entypo';
-import EvilIcons from 'react-native-vector-icons/EvilIcons';
-import Feather from 'react-native-vector-icons/Feather';
+const iconSets = {
+  Entypo,
+  Feather,
+  FontAwesome,
+  MaterialIcons,
+};
 
-// Define a type for the supported icon sets
-export type IconSet =
-  | 'MaterialIcons'
-  | 'FontAwesome'
-  | 'Ionicons'
-  | 'Feather'
-  | 'AntDesign'
-  | 'EvilIcons'
-  | 'FontAwesome5'
-  | 'Entypo'; // ... add other icon sets here
+export type IconSet = keyof typeof iconSets;
 
-// Define a type for the icon component props
-type IconComponentProps = {
+type VectorIconProps = {
   iconName: string;
   iconPack?: IconSet;
   size?: number;
   color?: string;
-  style?: TextStyle;
+  style?: StyleProp<TextStyle>;
   onPress?: (event: GestureResponderEvent) => void;
 };
 
-// A mapping from the icon set name to the corresponding icon set component
-const IconSets: Record<IconSet, React.ComponentType<any>> = {
-  MaterialIcons,
-  FontAwesome,
-  Ionicons,
-  AntDesign,
-  Entypo,
-  EvilIcons,
-  Feather,
-  FontAwesome5,
-};
-
-const VectorIcon: React.FC<IconComponentProps> = ({
+export default function VectorIcon({
   iconName,
   iconPack = 'FontAwesome',
-  size,
-  color,
-  style,
-  onPress,
   ...props
-}) => {
-  // Access the correct icon set using the iconPack name, default to FontAwesome
-  const IconComponent = IconSets[iconPack] || FontAwesome;
-
-  return (
-    <IconComponent
-      name={iconName}
-      size={size}
-      color={color}
-      style={style}
-      onPress={onPress}
-      {...props}
-    />
-  );
-};
-
-export default VectorIcon;
+}: VectorIconProps) {
+  // Each set only accepts its own names, which cannot be checked here.
+  const Icon = iconSets[iconPack] as React.ComponentType<any>;
+  return <Icon name={iconName} {...props} />;
+}

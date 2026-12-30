@@ -137,10 +137,10 @@ export default function Dashboard() {
             loading={status === 'loading' || status === 'idle'}
             text={
               status === 'failed'
-                ? error ?? undefined
+                ? (error ?? undefined)
                 : status === 'succeeded'
-                ? 'No kitchens are available yet'
-                : undefined
+                  ? 'No kitchens are available yet'
+                  : undefined
             }
             action={status === 'failed' ? 'Try again' : undefined}
             onAction={load}

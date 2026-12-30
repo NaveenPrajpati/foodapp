@@ -8,6 +8,7 @@ import {
   Text,
   View,
 } from 'react-native';
+import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {setDish} from '../../redux/slices/cartSlice';
 import {useAppDispatch, useAppSelector} from '../../redux/store';
 import {optionPrice} from '../../utils/pricing';
@@ -24,6 +25,7 @@ type SelectDishModalProps = {item: Dish; onClose: () => void};
 export default function SelectDishModal({item, onClose}: SelectDishModalProps) {
   const {dishes} = useAppSelector(state => state.cartReducer);
   const dispatch = useAppDispatch();
+  const {top, bottom} = useSafeAreaInsets();
   const inCart = (option: number) =>
     dishes.find(it => it.product._id === item._id && it.option === option);
 
@@ -93,11 +95,14 @@ export default function SelectDishModal({item, onClose}: SelectDishModalProps) {
         <Pressable
           accessibilityLabel="Close"
           hitSlop={12}
-          className="absolute right-3 top-3 h-9 w-9 items-center justify-center rounded-full bg-white"
+          style={{top: top + 12}}
+          className="absolute right-3 h-9 w-9 items-center justify-center rounded-full bg-white"
           onPress={onClose}>
           <VectorIcon iconName="close" size={22} color="red" />
         </Pressable>
-        <View className="flex-row items-center justify-between bg-black px-5 py-1">
+        <View
+          className="flex-row items-center justify-between bg-black px-5 pt-1"
+          style={{paddingBottom: bottom + 4}}>
           <Text className="text-xl font-semibold text-white">
             ₹{optionPrice(item, option) * quantity}
           </Text>

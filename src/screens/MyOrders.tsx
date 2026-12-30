@@ -45,7 +45,9 @@ export default function MyOrders() {
         refreshing={loading}
         onRefresh={load}
         ListEmptyComponent={
-          loading ? null : <Message text="You have not ordered anything yet" />
+          loading ? undefined : (
+            <Message text="You have not ordered anything yet" />
+          )
         }
         renderItem={({item}) => (
           <OrderCard

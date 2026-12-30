@@ -25,8 +25,7 @@ export const fetchOrder = apiThunk<{order: Order}, string>(
 );
 
 type OrderChange =
-  | {status: 'cancelled'; reason?: string}
-  | {rating: number; review?: string};
+  {status: 'cancelled'; reason?: string} | {rating: number; review?: string};
 
 export const updateOrder = apiThunk<
   {message: string; updatedOrder: Order},

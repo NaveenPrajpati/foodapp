@@ -1,12 +1,11 @@
 buildscript {
     ext {
-        buildToolsVersion = "34.0.0"
-        minSdkVersion = 23
-        compileSdkVersion = 34
-        targetSdkVersion = 34
-        ndkVersion = "26.1.10909125"
-        kotlinVersion = "1.9.22"
-         playServicesLocationVersion = "21.0.1"
+        buildToolsVersion = "37.0.0"
+        minSdkVersion = 24
+        compileSdkVersion = 37
+        targetSdkVersion = 37
+        ndkVersion = "28.2.13676358"
+        kotlinVersion = "2.3.21"
     }
     repositories {
         google()
@@ -16,6 +15,16 @@ buildscript {
         classpath("com.android.tools.build:gradle")
         classpath("com.facebook.react:react-native-gradle-plugin")
         classpath("org.jetbrains.kotlin:kotlin-gradle-plugin")
+    }
+}
+
+// Some libraries (react-native-image-picker) still pin an older compileSdk than
+// React Native needs, so build every library against the same SDK as the app.
+subprojects {
+    plugins.withId("com.android.library") {
+        androidComponents.finalizeDsl { android ->
+            android.compileSdk = rootProject.ext.compileSdkVersion
+        }
     }
 }
 

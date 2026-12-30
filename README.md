@@ -1,10 +1,10 @@
 # Food Customer App
 
-The app customers use to find kitchens, order food, follow the delivery on a map and chat with the kitchen or the agent. It uses React Native 0.74.
+The app customers use to find kitchens, order food, follow the delivery on a map and chat with the kitchen or the agent. It uses React Native 0.89.
 
 ## Run it
 
-You need [foodAppServer](https://github.com/NaveenPrajpati/foodAppServer) running on this computer, and the [React Native tools](https://reactnative.dev/docs/0.74/set-up-your-environment) for Android (JDK 17, SDK 34, NDK 26.1) or iOS.
+You need [foodAppServer](https://github.com/NaveenPrajpati/foodAppServer) running on this computer, and the [React Native tools](https://reactnative.dev/docs/set-up-your-environment) for Android (JDK 17, SDK 37, NDK 28.2) or iOS.
 
 ```bash
 npm install

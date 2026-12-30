@@ -1,4 +1,4 @@
-import {useCallback} from 'react';
+import {useCallback, useEffect} from 'react';
 import {isChatOpen} from '../navigationRef';
 import {setKitchenStatus} from '../redux/slices/dashboardSlice';
 import {messageReceived} from '../redux/slices/orderSlice';
@@ -7,7 +7,10 @@ import {fetchOrder} from '../services/operations/orderOperations';
 import {useSocketConnection, useSocketEvent} from '../services/socket';
 import {orderStatusLabel} from '../utils/constants';
 import {Kitchen, OrderStatus} from '../utils/types';
-import {onDisplayNotification} from '../utils/utilityFunctions';
+import {
+  askForNotifications,
+  onDisplayNotification,
+} from '../utils/utilityFunctions';
 
 type StatusEvent = {orderId: string; orderNumber: number; status: OrderStatus};
 type MessageEvent = {orderId: string; message: string};
@@ -19,6 +22,8 @@ export const useRealtimeUpdates = () => {
   const dispatch = useAppDispatch();
   const token = useAppSelector(state => state.userReducer.token);
   useSocketConnection(token);
+
+  useEffect(askForNotifications, []);
 
   useSocketEvent(
     'updatedOrderStatus',

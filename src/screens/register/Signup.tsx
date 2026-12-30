@@ -51,9 +51,7 @@ export default function Signup() {
           </>
         )}
       </Formik>
-      <TouchableOpacity
-        className="mt-5"
-        onPress={() => navigation.navigate('Login')}>
+      <TouchableOpacity className="mt-5" onPress={() => navigation.goBack()}>
         <Text className="text-blue-600">Already have an account? Log in</Text>
       </TouchableOpacity>
     </AuthLayout>

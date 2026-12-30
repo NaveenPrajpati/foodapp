@@ -5,6 +5,7 @@ import {
   DefaultTheme,
   NavigationContainer,
 } from '@react-navigation/native';
+import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {createNativeStackNavigator} from '@react-navigation/native-stack';
 import {createBottomTabNavigator} from '@react-navigation/bottom-tabs';
 import {createDrawerNavigator} from '@react-navigation/drawer';
@@ -34,32 +35,43 @@ const Tab = createBottomTabNavigator<TabParams>();
 const Drawer = createDrawerNavigator<DrawerParams>();
 const Stack = createNativeStackNavigator<StackParams>();
 
+// The status bar is drawn over the header, so its icons need this color.
+const headerColors = {
+  headerStyle: {backgroundColor: 'black'},
+  headerTintColor: 'white',
+};
+
+// For screens that take care of the bottom of the phone themselves.
+const fullScreen = {headerShown: false, contentStyle: {}};
+
 const tabIcon =
   (iconName: string, iconPack?: IconSet) =>
-  ({focused}: {focused: boolean}) =>
-    (
-      <View
-        className={`h-12 w-12 items-center justify-center rounded-full ${
-          focused ? 'bg-green-400' : ''
-        }`}>
-        <VectorIcon
-          iconName={iconName}
-          iconPack={iconPack}
-          size={20}
-          color={focused ? 'white' : 'gray'}
-        />
-      </View>
-    );
+  ({focused}: {focused: boolean}) => (
+    <View
+      className={`h-12 w-12 items-center justify-center rounded-full ${
+        focused ? 'bg-green-400' : ''
+      }`}>
+      <VectorIcon
+        iconName={iconName}
+        iconPack={iconPack}
+        size={20}
+        color={focused ? 'white' : 'gray'}
+      />
+    </View>
+  );
 
 function TabNavigator() {
+  const {top, bottom} = useSafeAreaInsets();
   return (
     <Tab.Navigator
       screenOptions={{
+        ...headerColors,
         tabBarShowLabel: false,
+        tabBarIconStyle: {width: 48, height: 48},
         headerShown: false,
         tabBarStyle: {
           backgroundColor: 'black',
-          height: 70,
+          height: 70 + bottom,
           borderTopStartRadius: 30,
           borderTopEndRadius: 30,
         },
@@ -68,6 +80,7 @@ function TabNavigator() {
         name="Dashboard"
         component={Dashboard}
         options={{
+          sceneStyle: {paddingTop: top, backgroundColor: 'black'},
           tabBarAccessibilityLabel: 'Food',
           tabBarIcon: tabIcon('food-bank', 'MaterialIcons'),
         }}
@@ -97,6 +110,7 @@ function RootStack() {
 }
 
 export default function Routes() {
+  const {bottom} = useSafeAreaInsets();
   const {isLogin, isDarkMode, hasSeenOnboarding} = useAppSelector(
     state => state.userReducer,
   );
@@ -114,16 +128,20 @@ export default function Routes() {
     <NavigationContainer
       ref={navigationRef}
       theme={isDarkMode ? DarkTheme : DefaultTheme}>
-      <StatusBar backgroundColor="black" barStyle="light-content" />
+      <StatusBar barStyle="light-content" />
       {/* Which screens exist depends on the login, so logging in or out moves
           to the right one without any navigation code. */}
-      <Stack.Navigator>
+      <Stack.Navigator
+        screenOptions={{
+          ...headerColors,
+          contentStyle: {paddingBottom: bottom},
+        }}>
         {isLogin ? (
           <>
             <Stack.Screen
               name="RootStack"
               component={RootStack}
-              options={{headerShown: false}}
+              options={fullScreen}
             />
             <Stack.Screen
               name="CartPage"
@@ -167,23 +185,19 @@ export default function Routes() {
               <Stack.Screen
                 name="Onboarding"
                 component={MyPager}
-                options={{headerShown: false}}
+                options={fullScreen}
               />
             )}
-            <Stack.Screen
-              name="Login"
-              component={Login}
-              options={{headerShown: false}}
-            />
+            <Stack.Screen name="Login" component={Login} options={fullScreen} />
             <Stack.Screen
               name="Signup"
               component={Signup}
-              options={{headerShown: false}}
+              options={fullScreen}
             />
             <Stack.Screen
               name="ForgetPassword"
               component={ForgetPassword}
-              options={{headerShown: false}}
+              options={fullScreen}
             />
           </>
         )}

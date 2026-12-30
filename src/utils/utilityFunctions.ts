@@ -1,14 +1,30 @@
 import {Image, Linking, PermissionsAndroid, Platform} from 'react-native';
 import notifee, {AndroidImportance} from '@notifee/react-native';
-import NotificationSounds from 'react-native-notification-sounds';
-import Geolocation from 'react-native-geolocation-service';
-import RNFS from 'react-native-fs';
+import Geolocation from '@react-native-community/geolocation';
+import {
+  copyFile,
+  copyFileRes,
+  DocumentDirectoryPath,
+  downloadFile,
+  DownloadDirectoryPath,
+} from '@dr.pogodin/react-native-fs';
 import {showToast} from './toast';
 import {Coordinates} from './types';
 
+// The permission is asked for below, with a reason.
+Geolocation.setRNConfiguration({
+  skipPermissionRequests: true,
+  authorizationLevel: 'whenInUse',
+});
+
 export const requestLocationPermission = async () => {
   if (Platform.OS === 'ios') {
-    return (await Geolocation.requestAuthorization('whenInUse')) === 'granted';
+    return new Promise<boolean>(resolve => {
+      Geolocation.requestAuthorization(
+        () => resolve(true),
+        () => resolve(false),
+      );
+    });
   }
   const granted = await PermissionsAndroid.request(
     PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION,
@@ -40,20 +56,27 @@ export const currentPosition = async () => {
 
 let channel: Promise<string> | undefined;
 
-const createChannel = async () => {
-  const [sound] = await NotificationSounds.getNotifications('notification');
-  return notifee.createChannel({
-    id: 'sound',
+const createChannel = () =>
+  notifee.createChannel({
+    id: 'orders',
     name: 'Orders and messages',
-    sound: sound?.url,
+    sound: 'default',
     importance: AndroidImportance.HIGH,
     vibration: true,
   });
+
+/**
+ * Asked once after login. Asking again for each notification would pull the
+ * app to the front when it is in the background.
+ */
+export const askForNotifications = () => {
+  notifee
+    .requestPermission()
+    .catch(error => console.warn('Could not ask for notifications', error));
 };
 
 export const onDisplayNotification = async (title: string, body: string) => {
   try {
-    await notifee.requestPermission();
     channel ??= createChannel();
     await notifee.displayNotification({
       title,
@@ -96,19 +119,18 @@ export const formatDate = (value: string | number | Date) => {
 };
 
 export const saveQrImage = async () => {
-  const {uri} = Image.resolveAssetSource(require('../assets/images/qr.png'));
+  const uri =
+    Image.resolveAssetSource(require('../assets/images/qr.png'))?.uri ?? '';
   const toFile = `${
-    Platform.OS === 'ios'
-      ? RNFS.DocumentDirectoryPath
-      : RNFS.DownloadDirectoryPath
+    Platform.OS === 'ios' ? DocumentDirectoryPath : DownloadDirectoryPath
   }/qr.png`;
   try {
     if (uri.startsWith('http')) {
-      await RNFS.downloadFile({fromUrl: uri, toFile}).promise; // from Metro
+      await downloadFile({fromUrl: uri, toFile}).promise; // from Metro
     } else if (Platform.OS === 'android') {
-      await RNFS.copyFileRes(`${uri}.png`, toFile); // from the installed app
+      await copyFileRes(`${uri}.png`, toFile); // from the installed app
     } else {
-      await RNFS.copyFile(uri, toFile);
+      await copyFile(uri, toFile);
     }
     showToast('success', 'QR code saved');
   } catch {

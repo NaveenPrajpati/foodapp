@@ -128,7 +128,7 @@ export default function MapPicker({navigation}: MapPickerProps) {
         )}
         <ButtonMy
           textButton="Use this location"
-          onPress={() => navigation.navigate('AddressList', {place})}
+          onPress={() => navigation.popTo('AddressList', {place})}
         />
       </View>
     </View>

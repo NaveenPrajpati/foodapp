@@ -68,7 +68,7 @@ export default function ForgetPassword() {
         onSubmit={async values => {
           const result = await dispatch(resetPassword({phone, ...values}));
           if (resetPassword.fulfilled.match(result)) {
-            navigation.navigate('Login');
+            navigation.goBack();
           }
         }}>
         {({submitForm, isSubmitting}) => (

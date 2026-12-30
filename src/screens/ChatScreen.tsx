@@ -3,6 +3,7 @@ import {
   KeyboardAvoidingView,
   Platform,
   ScrollView,
+  ScrollViewInstance,
   Text,
   TextInput,
   View,
@@ -32,7 +33,7 @@ export default function ChatScreen({route}: ChatScreenProps) {
   );
   const [text, setText] = useState('');
   const [sending, setSending] = useState(false);
-  const list = useRef<ScrollView>(null);
+  const list = useRef<ScrollViewInstance>(null);
 
   useEffect(() => {
     dispatch(fetchOrder(orderId));

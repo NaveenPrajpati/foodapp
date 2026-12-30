@@ -47,7 +47,7 @@ const MyPager = () => {
   };
   return (
     <View style={{flex: 1}}>
-      <PagerView style={styles.viewPager} initialPage={0} useNext={false}>
+      <PagerView style={styles.viewPager} initialPage={0}>
         <View className="flex-1 relative" key="1">
           <Image
             source={require('../../assets/images/screen1.jpg')}

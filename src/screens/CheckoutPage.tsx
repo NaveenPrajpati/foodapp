@@ -1,6 +1,7 @@
 import React, {useState} from 'react';
 import {Image, TextInput, View} from 'react-native';
 import {useNavigation} from '@react-navigation/native';
+import {NativeStackNavigationProp} from '@react-navigation/native-stack';
 import {Asset, launchImageLibrary} from 'react-native-image-picker';
 import RazorpayCheckout from 'react-native-razorpay';
 import AppText from '../components/AppText';
@@ -11,6 +12,7 @@ import Message from '../components/Message';
 import PriceSummery from '../components/PriceSummery';
 import {RAZORPAY_KEY} from '../config';
 import {useQuote} from '../hooks/useQuote';
+import {StackParams} from '../navigation';
 import {emptyCart} from '../redux/slices/cartSlice';
 import {useAppDispatch, useAppSelector} from '../redux/store';
 import {orderItems, placeOrder} from '../services/operations/orderOperations';
@@ -20,7 +22,7 @@ import {saveQrImage} from '../utils/utilityFunctions';
 
 export default function CheckoutPage() {
   const dispatch = useAppDispatch();
-  const navigation = useNavigation();
+  const navigation = useNavigation<NativeStackNavigationProp<StackParams>>();
   const {dishes} = useAppSelector(state => state.cartReducer);
   const {userData} = useAppSelector(state => state.userReducer);
   const {placing} = useAppSelector(state => state.orders);
@@ -114,7 +116,7 @@ export default function CheckoutPage() {
 
     const result = await dispatch(placeOrder(form));
     if (placeOrder.fulfilled.match(result)) {
-      navigation.navigate('RootStack', {
+      navigation.popTo('RootStack', {
         screen: 'Home',
         params: {screen: 'MyOrders'},
       });

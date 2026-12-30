@@ -118,19 +118,22 @@ beforeEach(() => {
 });
 
 const logIn = async () => {
-  render(<App />);
-  fireEvent.changeText(
+  await render(<App />);
+  await fireEvent.changeText(
     await screen.findByPlaceholderText('Phone'),
     customer.phone,
   );
-  fireEvent.changeText(screen.getByPlaceholderText('Password'), 'secret-pass');
-  fireEvent.press(screen.getAllByText('Login')[1]);
+  await fireEvent.changeText(
+    screen.getByPlaceholderText('Password'),
+    'secret-pass',
+  );
+  await fireEvent.press(screen.getAllByText('Login')[1]);
   await screen.findByText('Home Kitchen is open');
 };
 
 test('shows what is wrong with the login form', async () => {
-  render(<App />);
-  fireEvent.press((await screen.findAllByText('Login'))[1]);
+  await render(<App />);
+  await fireEvent.press((await screen.findAllByText('Login'))[1]);
   await screen.findByText('Phone number is required');
   screen.getByText('Password is required');
   expect(requests).toHaveLength(0);
@@ -139,17 +142,17 @@ test('shows what is wrong with the login form', async () => {
 test('a customer can log in, order food and cancel the order', async () => {
   await logIn();
 
-  fireEvent.press(screen.getAllByText('Dal')[0]);
-  fireEvent.press(await screen.findByText('full  ₹162'));
-  fireEvent.press(screen.getByLabelText('One more'));
+  await fireEvent.press(screen.getAllByText('Dal')[0]);
+  await fireEvent.press(await screen.findByText('full  ₹162'));
+  await fireEvent.press(screen.getByLabelText('One more'));
   screen.getByText('₹324');
-  fireEvent.press(screen.getByText('Add to cart'));
+  await fireEvent.press(screen.getByText('Add to cart'));
 
-  fireEvent.press(screen.getByLabelText('Cart, 2 items'));
+  await fireEvent.press(screen.getByLabelText('Cart, 2 items'));
   await screen.findByText('₹374');
-  fireEvent.press(screen.getByText('Checkout'));
+  await fireEvent.press(screen.getByText('Checkout'));
 
-  fireEvent.press(await screen.findByText('Place order  ₹374'));
+  await fireEvent.press(await screen.findByText('Place order  ₹374'));
   await screen.findByText('Waiting for the kitchen');
 
   const placed = requests.find(it => it.url === '/customer/placeOrder')!;
@@ -162,33 +165,33 @@ test('a customer can log in, order food and cancel the order', async () => {
   });
   expect(store.getState().cartReducer.dishes).toEqual([]);
 
-  fireEvent.press(screen.getByText('Cancel'));
-  fireEvent.press(await screen.findByText('Cancel order'));
+  await fireEvent.press(screen.getByText('Cancel'));
+  await fireEvent.press(await screen.findByText('Cancel order'));
   await screen.findByText('Cancelled');
   screen.getByText('Order again');
 });
 
 test('search ignores case and the veg filter hides meat dishes', async () => {
   await logIn();
-  fireEvent.changeText(
+  await fireEvent.changeText(
     screen.getByPlaceholderText('What do you want to eat?'),
     'cHick',
   );
   screen.getByText('Chicken Curry');
   expect(screen.queryByText('Dal')).toBeNull();
-  fireEvent.press(screen.getByText('Veg only'));
+  await fireEvent.press(screen.getByText('Veg only'));
   screen.getByText('No dishes found');
 });
 
 test('asks before replacing a cart from another kitchen', async () => {
   const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
   await logIn();
-  fireEvent.press(screen.getAllByText('Dal')[0]);
-  fireEvent.press(await screen.findByText('Add to cart'));
+  await fireEvent.press(screen.getAllByText('Dal')[0]);
+  await fireEvent.press(await screen.findByText('Add to cart'));
 
-  fireEvent.press(screen.getByText('Night Kitchen'));
-  fireEvent.press(screen.getByText('Pizza'));
-  fireEvent.press(await screen.findByText('Add to cart'));
+  await fireEvent.press(screen.getByText('Night Kitchen'));
+  await fireEvent.press(screen.getByText('Pizza'));
+  await fireEvent.press(await screen.findByText('Add to cart'));
   expect(alert).toHaveBeenCalled();
   const names = () =>
     store.getState().cartReducer.dishes.map(it => it.product.name);
