@@ -1,74 +1,85 @@
-import {createSlice} from '@reduxjs/toolkit';
-import {showToast} from '../../utils/utilityFunctions';
-import {fetchOrders} from '../../services/operations/dishOperations';
+import {createSlice, PayloadAction} from '@reduxjs/toolkit';
 import {
+  fetchOrder,
+  fetchOrders,
   placeOrder,
+  sendMessage,
   updateOrder,
 } from '../../services/operations/orderOperations';
-const initialState = {
-  status: '',
-  error: null,
+import {Order} from '../../utils/types';
+import {logout} from './customerSlice';
+
+type OrderState = {
+  allOrders: Order[];
+  loading: boolean;
+  placing: boolean;
+};
+
+const initialState: OrderState = {
   allOrders: [],
-  loadingOrder: false,
+  loading: false,
+  placing: false,
+};
+
+const saveOrder = (state: OrderState, order: Order) => {
+  const index = state.allOrders.findIndex(it => it._id === order._id);
+  if (index === -1) {
+    state.allOrders.unshift(order);
+  } else {
+    state.allOrders[index] = order;
+  }
 };
 
 const orderSlice = createSlice({
   name: 'orderSlice',
   initialState,
-  reducers: {},
+  reducers: {
+    messageReceived(
+      state,
+      {payload}: PayloadAction<{orderId: string; message: string}>,
+    ) {
+      state.allOrders
+        .find(it => it._id === payload.orderId)
+        ?.chats.push(payload.message);
+    },
+  },
   extraReducers(builder) {
     builder
+      .addCase(logout, () => initialState)
       .addCase(fetchOrders.pending, state => {
-        state.status = 'loading';
+        state.loading = true;
       })
-      .addCase(fetchOrders.fulfilled, (state, action) => {
-        state.status = 'succeeded';
-        state.allOrders = action.payload.orders;
+      .addCase(fetchOrders.fulfilled, (state, {payload}) => {
+        state.loading = false;
+        state.allOrders = payload.orders;
       })
-      .addCase(fetchOrders.rejected, (state, action) => {
-        state.status = 'failed';
-        state.error = action.payload;
-        showToast('error', action.payload.error);
+      .addCase(fetchOrders.rejected, state => {
+        state.loading = false;
       })
-      .addCase(updateOrder.pending, state => {
-        state.status = 'loading';
+      .addCase(fetchOrder.fulfilled, (state, {payload}) => {
+        saveOrder(state, payload.order);
       })
-      .addCase(updateOrder.fulfilled, (state, action) => {
-        state.status = 'succeeded';
-        showToast('success', action.payload.message);
-        state.allOrders.forEach((it, index) => {
-          if (it._id == action.payload.updatedOrder._id) {
-            state.allOrders[index] = {...it, ...action.payload.updatedOrder};
-          }
-        });
+      .addCase(updateOrder.fulfilled, (state, {payload}) => {
+        saveOrder(state, payload.updatedOrder);
       })
-      .addCase(updateOrder.rejected, (state, action) => {
-        state.status = 'failed';
-        state.error = action.payload;
-        showToast('error', action.payload.error);
+      .addCase(sendMessage.fulfilled, (state, {payload, meta}) => {
+        const order = state.allOrders.find(it => it._id === meta.arg.orderId);
+        if (order) {
+          order.chats = payload.chats;
+        }
       })
       .addCase(placeOrder.pending, state => {
-        state.status = 'loading';
-        state.loadingOrder = true;
+        state.placing = true;
       })
-      .addCase(placeOrder.fulfilled, (state, action) => {
-        state.status = 'succeeded';
-        state.allOrders.forEach((it, index) => {
-          if (it?._id == action.payload.updatedOrder?._id) {
-            state.allOrders[index] = {...it, ...action.payload.updatedOrder};
-          }
-        });
-        showToast('success', action.payload.message);
-        state.loadingOrder = false;
+      .addCase(placeOrder.fulfilled, (state, {payload}) => {
+        state.placing = false;
+        saveOrder(state, payload.order);
       })
-      .addCase(placeOrder.rejected, (state, action) => {
-        state.status = 'failed';
-        state.error = action.payload;
-        showToast('error', action.payload.error);
-        state.loadingOrder = false;
+      .addCase(placeOrder.rejected, state => {
+        state.placing = false;
       });
   },
 });
 
-export const {} = orderSlice.actions;
+export const {messageReceived} = orderSlice.actions;
 export default orderSlice.reducer;

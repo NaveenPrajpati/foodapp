@@ -1,92 +1,68 @@
-// cartSlice.ts
 import {createSlice, PayloadAction} from '@reduxjs/toolkit';
-import {dishType} from '../../utils/types';
+import {fetchKitchens} from '../../services/operations/dishOperations';
+import {CartItem} from '../../utils/types';
+import {logout} from './customerSlice';
 
-export interface Dish {
-  product: dishType;
-  quantity: number;
-  option: number;
-}
-
-export interface ShippingAddress {
-  street: string;
-  city: string;
-  state: string;
-  postalCode: string;
-  country: string;
-}
-
-export interface OrderState {
-  totalPrice: number;
-  customer: string;
-  dishes: Dish[];
-  shippingAddress: string;
-  paymentMethod: string;
-  orderNotes?: string;
-}
-
-const initialState: OrderState = {
-  totalPrice: 1,
-  customer: '',
-  dishes: [],
-  shippingAddress: '',
-  paymentMethod: '',
-  orderNotes: '',
-};
+const initialState: {dishes: CartItem[]} = {dishes: []};
 
 const cartSlice = createSlice({
   name: 'cartSlice',
   initialState,
   reducers: {
-    setTotalPrice(state, action: PayloadAction<number>) {
-      state.totalPrice = action.payload;
-    },
-    setCustomer(state, action: PayloadAction<string>) {
-      state.customer = action.payload;
-    },
-    addDish(state, action: PayloadAction<Dish>) {
-      if (!state.dishes) {
-        state.dishes = [];
+    /**
+     * Sets the quantity of a dish and option. An order goes to one kitchen, so
+     * a dish from another kitchen starts a new cart.
+     */
+    setDish(state, {payload}: PayloadAction<CartItem>) {
+      const {product, option} = payload;
+      state.dishes = state.dishes.filter(
+        item => item.product.kitchen === product.kitchen,
+      );
+      const index = state.dishes.findIndex(
+        item => item.product._id === product._id && item.option === option,
+      );
+      if (index === -1) {
+        state.dishes.push(payload);
+      } else {
+        state.dishes[index] = payload;
       }
-      state.dishes.map(item => {
-        if (item.kichen != action.payload.product.kitchen) {
-          state.dishes = [];
-          state.dishes.push(action.payload);
+    },
+    setCart(state, {payload}: PayloadAction<CartItem[]>) {
+      state.dishes = payload;
+    },
+    changeQuantity(
+      state,
+      {payload}: PayloadAction<{index: number; by: number}>,
+    ) {
+      const item = state.dishes[payload.index];
+      if (item) {
+        item.quantity = Math.max(1, item.quantity + payload.by);
+      }
+    },
+    removeDish(state, {payload}: PayloadAction<number>) {
+      state.dishes.splice(payload, 1);
+    },
+    emptyCart() {
+      return initialState;
+    },
+  },
+  extraReducers(builder) {
+    builder
+      .addCase(logout, () => initialState)
+      .addCase(fetchKitchens.fulfilled, (state, {payload}) => {
+        // The cart is kept between visits, so prices in it can be out of date.
+        const menu = new Map(
+          payload.flatMap(kitchen =>
+            kitchen.menuItems.map(dish => [dish._id, dish]),
+          ),
+        );
+        for (const item of state.dishes) {
+          item.product = menu.get(item.product._id) ?? item.product;
         }
       });
-      state.dishes.push(action.payload);
-    },
-    removeDish(state, action: PayloadAction<number>) {
-      state.dishes = state.dishes.filter((_, ind) => ind != action.payload);
-    },
-    emptyCart(state, action: PayloadAction<any>) {
-      state.dishes = [];
-    },
-    updateDish(state, action: PayloadAction<{index: number; dish: Dish}>) {
-      state.dishes[action.payload.index] = action.payload.dish;
-    },
-    setShippingAddress(state, action: PayloadAction<string>) {
-      state.shippingAddress = action.payload;
-    },
-    setPaymentMethod(state, action: PayloadAction<string>) {
-      state.paymentMethod = action.payload;
-    },
-    setOrderNotes(state, action: PayloadAction<string>) {
-      state.orderNotes = action.payload;
-    },
   },
 });
 
-export const {
-  setTotalPrice,
-  setCustomer,
-  addDish,
-  removeDish,
-  updateDish,
-  setShippingAddress,
-  setPaymentMethod,
-  setOrderNotes,
-  emptyCart,
-} = cartSlice.actions;
-
+export const {setDish, setCart, changeQuantity, removeDish, emptyCart} =
+  cartSlice.actions;
 export default cartSlice.reducer;

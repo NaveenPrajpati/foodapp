@@ -1,335 +1,270 @@
+import React, {useCallback, useMemo, useState} from 'react';
 import {
-  FlatList,
   Image,
-  Platform,
-  Pressable,
+  RefreshControl,
   ScrollView,
-  StyleSheet,
-  Switch,
   Text,
   TextInput,
   TouchableOpacity,
   View,
 } from 'react-native';
-import React, {useCallback, useEffect, useState} from 'react';
+import {useFocusEffect} from '@react-navigation/native';
+import AppText from '../components/AppText';
+import Card from '../components/Card';
 import Container from '../components/Container';
-import VectorIcon from '../components/VectorIcon';
-import InputTag from '../components/elements/InputTag';
-import {
-  useFocusEffect,
-  useIsFocused,
-  useNavigation,
-} from '@react-navigation/native';
-import {v4 as uuidv4} from 'uuid';
-import axios from 'axios';
-import {BaseUrl, socket} from '../services/endPoints';
-import {useDispatch, useSelector} from 'react-redux';
-
-import SelectDishModal from '../components/modals/SelectDishModal';
-import {RootState} from '../redux/store';
-import Icon3 from 'react-native-vector-icons/AntDesign';
-import Icon2 from 'react-native-vector-icons/Feather';
-import {fastFoodArray, featureDish} from '../components/constants/sampleData';
 import Header from '../components/Header';
-import {formatDate, onDisplayNotification} from '../utils/utilityFunctions';
+import Message from '../components/Message';
+import SelectDishModal from '../components/modals/SelectDishModal';
+import VectorIcon from '../components/VectorIcon';
+import {useAppDispatch, useAppSelector} from '../redux/store';
 import {fetchKitchens} from '../services/operations/dishOperations';
+import {filterDishes} from '../utils/menu';
+import {optionPrice} from '../utils/pricing';
+import {Dish} from '../utils/types';
+import {formatTime} from '../utils/utilityFunctions';
 
-const Dashboard = () => {
-  const navigation = useNavigation();
-  const [showDish, setShowDish] = useState(false);
-  const [selectedItem, setSelectedItem] = useState({});
-  const [isEnabled, setIsEnabled] = useState(false);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [isOpen, setIsOpen] = useState(false);
-  const [openingTime, setOpeningTime] = useState(new Date());
-  const [selectedKitchen, setSelectedKitchen] = useState(0);
-  const toggleSwitch = () => setIsEnabled(previousState => !previousState);
-
-  const dispatch = useDispatch();
-  const {allDishes, status, error, loading, addDishStatus, allKitchens} =
-    useSelector((state: RootState) => state.dashboard);
-
-  const {isLogin, userData, deliveryAddress} = useSelector(
-    (state: RootState) => state.userReducer,
-  );
-
-  const isFocused = useIsFocused();
-
-  useEffect(() => {
-    dispatch(fetchKitchens({}));
-    if (isFocused) {
-      socket.on('connect', () => {
-        console.log('Connected to WebSocket server');
-      });
-
-      socket.emit('joinRoom', userData._id);
-
-      socket.on('newDishAdded', data => {
-        console.log(`${data.dishName} Added by ${data.kitchenname}`);
-        onDisplayNotification({
-          title: data.dishName,
-          body: `Added by ${data.kitchenname}`,
-        });
-      });
-
-      socket.on('notification', notification => {
-        console.log(notification);
-        onDisplayNotification({
-          title: notification.title,
-          body: notification.body,
-        });
-      });
-
-      socket.on('updatedOrderStatus', data => {
-        onDisplayNotification({
-          title: 'Order Status',
-          body: `Change to ${data.status}`,
-        });
-      });
-    }
-
-    return () => {
-      if (isFocused) {
-        socket.off('connect');
-      }
-    }; // Cleanup on unmount
-  }, [isFocused, socket]);
-
-  useFocusEffect(
-    useCallback(() => {
-      dispatch(fetchKitchens({}));
-      return () => {
-        navigation.closeDrawer();
-      };
-    }, []),
-  );
-
-  if (status === 'loading') {
-    return <Text>Loading...</Text>;
-  }
-
-  if (status === 'failed') {
-    return <Text>Error: {error}</Text>;
-  }
-  // if (allKitchens.length === 0) {
-  //   return (
-  //     <View className=" flex-1 justify-center items-center">
-  //       <Text className=" text-black text-lg font-semibold">
-  //         No kitchen available{' '}
-  //       </Text>
-  //     </View>
-  //   );
-  // }
-
-  // console.log(isLogin, userData);
-  // console.log('ll-', JSON.stringify(allKitchens, null, 2));
-
+const DishCard = ({
+  dish,
+  disabled,
+  onPress,
+  className,
+}: {
+  dish: Dish;
+  disabled: boolean;
+  onPress: () => void;
+  className: string;
+}) => {
+  const price = optionPrice(dish, 0);
+  const fullPrice = dish.availableOptions[0]?.price ?? dish.price ?? 0;
   return (
-    <Container>
-      <Header />
-      <View className="  flex-row justify-between items-center">
-        <Text
-          className={`${
-            allKitchens[selectedKitchen]?.status == 'open'
-              ? ' text-green-500'
-              : ' text-black'
-          } text-lg font-bold`}>
-          {allKitchens[selectedKitchen]?.kitchenname} Is{' '}
-          {allKitchens[selectedKitchen]?.status}
-        </Text>
-        {!isOpen && (
-          <Text className="text-black">Open at: {formatDate(openingTime)}</Text>
-        )}
-      </View>
-
-      {/* search bar */}
-      <View className="flex-row justify-between p-1 items-center bg-slate-50 rounded-xl m-1">
-        <View
-          className=" rounded-full bg-white  items-center justify-center p-1"
-          style={styles.imageContainer}>
-          <VectorIcon
-            iconName="search"
-            iconPack="Feather"
-            color="gray"
-            size={20}
-          />
-        </View>
-        <TextInput
-          onChangeText={nativeEvent => {
-            setSearchQuery(nativeEvent);
-          }}
-          onFocus={() => {}}
-          placeholder="What do you want to eat?"
-          placeholderTextColor={'gray'}
-          className="text-black placeholder:text-sm placeholder:font-semibold w-[80%] rounded-lg p-1 "
+    <Card className={className}>
+      <TouchableOpacity disabled={disabled} onPress={onPress}>
+        <Image
+          source={{uri: dish.imagePath}}
+          className="h-28 w-full rounded-xl"
         />
-        <TouchableOpacity
-          onPress={() => {
-            // dispatch(setIsSearch(false));
-            // dispatch(setSearchParam(''));
-          }}
-          className="rounded-full">
-          <VectorIcon
-            iconName="close"
-            color="gray"
-            size={20}
-            onPress={() => {
-              setSearchQuery('');
-            }}
-          />
-        </TouchableOpacity>
-      </View>
-
-      {/* categorie card */}
-      <View className="  mt-4">
-        <View className="flex-row justify-between items-center">
-          <Text className="text-black font-semibold text-lg">Kitchens</Text>
-          <TouchableOpacity>
-            <Text className=" text-blue-400 font-semibold ">See All</Text>
-          </TouchableOpacity>
+        <AppText className="mt-1 font-semibold" numberOfLines={1}>
+          {dish.name}
+        </AppText>
+        <View className="flex-row justify-between">
+          <AppText>
+            ₹{price}
+            {price < fullPrice && (
+              <Text className="text-gray-400 line-through"> ₹{fullPrice}</Text>
+            )}
+          </AppText>
+          <Text className="text-xs text-yellow-600">
+            ★ {(dish.ratings?.average ?? 5).toFixed(1)}
+          </Text>
         </View>
-        <ScrollView
-          horizontal={true}
-          showsHorizontalScrollIndicator={false}
-          className="mt-1 p-2 gap-x-12">
-          {allKitchens?.map((item, index) => (
-            <Pressable
-              onPress={() => setSelectedKitchen(index)}
-              key={index}
-              className=" items-center ">
-              <View
-                className={` p-1 bg-white rounded-full ${
-                  selectedKitchen == index ? 'border' : ''
-                } border-green-400 border-dashed`}
-                style={styles.imageContainer}>
-                <Image
-                  source={{uri: item?.kitchenImg}}
-                  className="h-12 w-12 rounded-full"
-                />
-              </View>
-              <Text className="font-semibold mt-3 text-black">
-                {item?.kitchenname}
-              </Text>
-            </Pressable>
-          ))}
-        </ScrollView>
-      </View>
-
-      {/* feature dish card  */}
-      <View
-        pointerEvents={`${
-          allKitchens[selectedKitchen]?.status == 'close' ? 'none' : 'auto'
-        }`}
-        className={`w-[100%] rounded-lg ${
-          allKitchens[selectedKitchen]?.status == 'close'
-            ? ' opacity-10 bg-gray-100'
-            : ' '
-        }`}>
-        <View className="mt-5">
-          <View className="flex-row justify-between items-center">
-            <Text className="text-black text-lg font-semibold">
-              Feature Dish
-            </Text>
-            <TouchableOpacity>
-              <Text className=" text-blue-400 font-semibold">See All</Text>
-            </TouchableOpacity>
-          </View>
-
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            className=" py-2">
-            {allKitchens[selectedKitchen]?.menuItems
-              ?.filter(it => it.tags.includes('featured'))
-              ?.map((item, index) => (
-                <TouchableOpacity
-                  key={index}
-                  style={{elevation: 1}}
-                  onPress={() => {
-                    setSelectedItem(item);
-                    setShowDish(true);
-                  }}
-                  className="  items-center p-2  rounded-xl bg-white mx-2">
-                  <Image
-                    source={{uri: item.imagePath}}
-                    className=" rounded-2xl h-32 w-52"
-                  />
-                  <View className=" flex-row gap-x-20">
-                    <Text className="text-slate-400 text-xs">{item.name}</Text>
-                    <Text className="text-slate-400 text-xs">Veg</Text>
-                  </View>
-                  <View className="flex-row justify-between gap-x-3  border-t  border-t-slate-200">
-                    <Text className="text-slate-600 text-xs">
-                      {item.makingTime} min
-                    </Text>
-                    <Text className="text-yellow-500 text-xs">
-                      Rating: {item.rating}
-                    </Text>
-                  </View>
-                </TouchableOpacity>
-              ))}
-          </ScrollView>
-        </View>
-
-        <Text className="text-black text-lg font-semibold mt-5">
-          All Dishes
+        <Text className="text-xs text-gray-500">
+          {dish.isVeg === false ? 'Non-veg' : 'Veg'}
+          {dish.makingTime ? ` · ${dish.makingTime} min` : ''}
         </Text>
-
-        <View className=" flex-row flex-wrap ">
-          {allKitchens[selectedKitchen]?.menuItems
-            ?.filter(it => it.name.startsWith(searchQuery))
-            .map((item, index) => (
-              <TouchableOpacity
-                disabled={allKitchens[selectedKitchen]?.status == 'close'}
-                onPress={() => {
-                  setSelectedItem(item);
-                  setShowDish(true);
-                }}
-                key={index}
-                className="shadow-md flex-grow shadow-slate-400 rounded-xl p-2 bg-white w-[45%] m-1">
-                <Image
-                  source={{uri: item.imagePath}}
-                  className="h-28 w-full rounded-xl"
-                />
-                <View className="flex-row justify-between">
-                  <Text className="text-black">{item.name}</Text>
-                  <Text className="text-black">
-                    ₹{item?.availableOptions[0]?.price}
-                  </Text>
-                </View>
-              </TouchableOpacity>
-            ))}
-        </View>
-      </View>
-
-      {showDish && (
-        <SelectDishModal
-          showDish={showDish}
-          onPress={() => {}}
-          cb={() => {
-            setShowDish(false);
-          }}
-          item={selectedItem}
-        />
-      )}
-    </Container>
+      </TouchableOpacity>
+    </Card>
   );
 };
 
-export default Dashboard;
+const Chip = ({
+  label,
+  selected,
+  onPress,
+}: {
+  label: string;
+  selected: boolean;
+  onPress: () => void;
+}) => (
+  <TouchableOpacity
+    accessibilityRole="button"
+    accessibilityState={{selected}}
+    onPress={onPress}
+    className={`mr-2 rounded-full border px-3 py-1 ${
+      selected ? 'border-green-600 bg-green-600' : 'border-gray-300'
+    }`}>
+    <Text className={selected ? 'text-white' : 'text-gray-500'}>{label}</Text>
+  </TouchableOpacity>
+);
 
-const styles = StyleSheet.create({
-  imageContainer: {
-    ...Platform.select({
-      android: {
-        elevation: 6, // Adjust the elevation for Android
-      },
-      ios: {
-        shadowColor: '#000',
-        shadowOffset: {width: 0, height: 2},
-        shadowOpacity: 0.25,
-        shadowRadius: 3.84,
-      },
-    }),
-  },
-});
+export default function Dashboard() {
+  const dispatch = useAppDispatch();
+  const {allKitchens, status, error} = useAppSelector(state => state.dashboard);
+  const [selectedItem, setSelectedItem] = useState<Dish>();
+  const [kitchenId, setKitchenId] = useState('');
+  const [search, setSearch] = useState('');
+  const [category, setCategory] = useState('');
+  const [vegOnly, setVegOnly] = useState(false);
+
+  const load = useCallback(() => {
+    dispatch(fetchKitchens());
+  }, [dispatch]);
+  useFocusEffect(load);
+
+  const kitchen =
+    allKitchens.find(it => it._id === kitchenId) ?? allKitchens[0];
+  const isClosed = kitchen?.status !== 'open';
+  const menu = useMemo(() => kitchen?.menuItems ?? [], [kitchen]);
+  const categories = useMemo(
+    () => [...new Set(menu.map(dish => dish.category))],
+    [menu],
+  );
+  const dishes = useMemo(
+    () => filterDishes(menu, {search, category, vegOnly}),
+    [menu, search, category, vegOnly],
+  );
+  const isFiltering = Boolean(search.trim() || category || vegOnly);
+  const featured = isFiltering
+    ? []
+    : dishes.filter(dish => dish.tags.includes('featured'));
+
+  const chooseKitchen = (id: string) => {
+    setKitchenId(id);
+    setCategory('');
+  };
+
+  return (
+    <>
+      <Container
+        refreshControl={
+          <RefreshControl
+            refreshing={status === 'loading' && allKitchens.length > 0}
+            onRefresh={load}
+          />
+        }>
+        <Header />
+        {!kitchen ? (
+          <Message
+            loading={status === 'loading' || status === 'idle'}
+            text={
+              status === 'failed'
+                ? error ?? undefined
+                : status === 'succeeded'
+                ? 'No kitchens are available yet'
+                : undefined
+            }
+            action={status === 'failed' ? 'Try again' : undefined}
+            onAction={load}
+          />
+        ) : (
+          <View className="pb-6">
+            <View className="m-1 flex-row items-center rounded-xl bg-slate-100 px-3 dark:bg-neutral-700">
+              <VectorIcon
+                iconName="search"
+                iconPack="Feather"
+                color="gray"
+                size={20}
+              />
+              <TextInput
+                value={search}
+                onChangeText={setSearch}
+                placeholder="What do you want to eat?"
+                placeholderTextColor="gray"
+                className="ml-2 flex-1 p-2 text-black dark:text-white"
+              />
+              {search !== '' && (
+                <TouchableOpacity
+                  accessibilityLabel="Clear search"
+                  hitSlop={8}
+                  onPress={() => setSearch('')}>
+                  <VectorIcon iconName="close" color="gray" size={20} />
+                </TouchableOpacity>
+              )}
+            </View>
+
+            <AppText className="mt-4 text-lg font-semibold">Kitchens</AppText>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+              {allKitchens.map(item => (
+                <TouchableOpacity
+                  key={item._id}
+                  onPress={() => chooseKitchen(item._id)}
+                  className="w-24 items-center p-2">
+                  <Image
+                    source={{uri: item.kitchenImg}}
+                    className={`h-14 w-14 rounded-full border-2 bg-gray-200 ${
+                      item === kitchen
+                        ? 'border-green-500'
+                        : 'border-transparent'
+                    } ${item.status === 'open' ? '' : 'opacity-40'}`}
+                  />
+                  <AppText
+                    className="mt-1 text-center font-semibold"
+                    numberOfLines={2}>
+                    {item.kitchenname}
+                  </AppText>
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+
+            <Text
+              className={`my-2 text-lg font-bold ${
+                isClosed ? 'text-red-500' : 'text-green-600'
+              }`}>
+              {kitchen.kitchenname} is {isClosed ? 'closed' : 'open'}
+              {isClosed && kitchen.openingTime
+                ? `, opens at ${formatTime(kitchen.openingTime)}`
+                : ''}
+            </Text>
+
+            <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+              <Chip
+                label="Veg only"
+                selected={vegOnly}
+                onPress={() => setVegOnly(value => !value)}
+              />
+              {categories.map(item => (
+                <Chip
+                  key={item}
+                  label={item}
+                  selected={item === category}
+                  onPress={() => setCategory(item === category ? '' : item)}
+                />
+              ))}
+            </ScrollView>
+
+            <View className={isClosed ? 'opacity-40' : ''}>
+              {featured.length > 0 && (
+                <>
+                  <AppText className="mt-4 text-lg font-semibold">
+                    Featured
+                  </AppText>
+                  <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+                    {featured.map(dish => (
+                      <DishCard
+                        key={dish._id}
+                        dish={dish}
+                        disabled={isClosed}
+                        onPress={() => setSelectedItem(dish)}
+                        className="w-52 p-1"
+                      />
+                    ))}
+                  </ScrollView>
+                </>
+              )}
+              <AppText className="mt-4 text-lg font-semibold">
+                {isFiltering ? 'Results' : 'All dishes'}
+              </AppText>
+              <View className="flex-row flex-wrap">
+                {dishes.map(dish => (
+                  <DishCard
+                    key={dish._id}
+                    dish={dish}
+                    disabled={isClosed}
+                    onPress={() => setSelectedItem(dish)}
+                    className="w-1/2 p-1"
+                  />
+                ))}
+              </View>
+              {dishes.length === 0 && <Message text="No dishes found" />}
+            </View>
+          </View>
+        )}
+      </Container>
+      {selectedItem && (
+        <SelectDishModal
+          item={selectedItem}
+          onClose={() => setSelectedItem(undefined)}
+        />
+      )}
+    </>
+  );
+}

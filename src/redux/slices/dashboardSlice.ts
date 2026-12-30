@@ -1,36 +1,31 @@
-import {PayloadAction, createSlice} from '@reduxjs/toolkit';
+import {createSlice, PayloadAction} from '@reduxjs/toolkit';
 import {fetchKitchens} from '../../services/operations/dishOperations';
+import {Kitchen} from '../../utils/types';
 
-export interface CounterState {
-  value: number;
-  areWeLive: boolean;
-  allDishes: [];
-  allKitchens: [];
-  status: string;
+type DashboardState = {
+  allKitchens: Kitchen[];
+  status: 'idle' | 'loading' | 'succeeded' | 'failed';
   error: string | null;
-  addDishStatus: string;
-  addDishError: string | null;
-  loading: string;
-}
+};
 
-const initialState: CounterState = {
-  value: 0,
-  areWeLive: true,
-  allDishes: [],
-  status: 'idle', // idle | loading | succeeded | failed
-  error: null,
-  addDishStatus: 'idle',
-  addDishError: null,
-  loading: 'false',
+const initialState: DashboardState = {
   allKitchens: [],
+  status: 'idle',
+  error: null,
 };
 
 export const dashboardSlice = createSlice({
-  name: 'counter',
+  name: 'dashboard',
   initialState,
   reducers: {
-    setAreWeLive: (state, action: PayloadAction<boolean>) => {
-      state.areWeLive = action.payload;
+    setKitchenStatus(
+      state,
+      {payload}: PayloadAction<{kitchen: string; status: Kitchen['status']}>,
+    ) {
+      const kitchen = state.allKitchens.find(it => it._id === payload.kitchen);
+      if (kitchen) {
+        kitchen.status = payload.status;
+      }
     },
   },
   extraReducers(builder) {
@@ -38,19 +33,17 @@ export const dashboardSlice = createSlice({
       .addCase(fetchKitchens.pending, state => {
         state.status = 'loading';
       })
-      .addCase(fetchKitchens.fulfilled, (state, action) => {
+      .addCase(fetchKitchens.fulfilled, (state, {payload}) => {
         state.status = 'succeeded';
-        // console.log(JSON.stringify(action.payload));
-        state.allKitchens = action.payload;
+        state.error = null;
+        state.allKitchens = payload;
       })
-      .addCase(fetchKitchens.rejected, (state, action) => {
+      .addCase(fetchKitchens.rejected, (state, {payload}) => {
         state.status = 'failed';
-        state.error = action.payload;
+        state.error = payload?.error ?? 'Could not load kitchens';
       });
   },
 });
 
-// Action creators are generated for each case reducer function
-export const {} = dashboardSlice.actions;
-
+export const {setKitchenStatus} = dashboardSlice.actions;
 export default dashboardSlice.reducer;

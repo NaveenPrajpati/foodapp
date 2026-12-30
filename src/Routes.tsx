@@ -1,5 +1,5 @@
-import * as React from 'react';
-import {View, Text, StatusBar, useColorScheme} from 'react-native';
+import React, {useEffect} from 'react';
+import {StatusBar, View} from 'react-native';
 import {
   DarkTheme,
   DefaultTheme,
@@ -8,41 +8,53 @@ import {
 import {createNativeStackNavigator} from '@react-navigation/native-stack';
 import {createBottomTabNavigator} from '@react-navigation/bottom-tabs';
 import {createDrawerNavigator} from '@react-navigation/drawer';
-import MyEarnings from './screens/MyEarnings';
-import VectorIcon from './components/VectorIcon';
-
-import Signup from './screens/register/Signup';
-import Login from './screens/login/Login';
-import Dashboard from './screens/Dashboard';
-import CartPage from './screens/CartPage';
-import CheckoutPage from './screens/CheckoutPage';
-import {useDispatch, useSelector} from 'react-redux';
-import {RootState} from './redux/store';
-import CustomDrawer from './components/CustomDrawer';
-import MyOrders from './screens/MyOrders';
-import Toast from 'react-native-toast-message';
-import AddressList from './screens/AddressList';
-import ForgetPassword from './screens/login/ForgetPassword';
-import MyPager from './screens/onBoarding/MyPager';
-import {setOnBoardingStatus} from './redux/slices/customerSlice';
+import {useColorScheme} from 'nativewind';
 import SplashScreen from 'react-native-splash-screen';
+import CustomDrawer from './components/CustomDrawer';
+import VectorIcon, {IconSet} from './components/VectorIcon';
+import {useRealtimeUpdates} from './hooks/useRealtimeUpdates';
+import {DrawerParams, StackParams, TabParams} from './navigation';
+import {navigationRef} from './navigationRef';
+import {useAppSelector} from './redux/store';
+import AddressList from './screens/AddressList';
+import CartPage from './screens/CartPage';
 import ChatScreen from './screens/ChatScreen';
-import MapPicker from './components/MapPicker';
+import CheckoutPage from './screens/CheckoutPage';
+import Dashboard from './screens/Dashboard';
+import MapPicker from './screens/MapPicker';
+import MyOrders from './screens/MyOrders';
+import Profile from './screens/Profile';
+import TrackOrder from './screens/TrackOrder';
+import ForgetPassword from './screens/login/ForgetPassword';
+import Login from './screens/login/Login';
+import MyPager from './screens/onBoarding/MyPager';
+import Signup from './screens/register/Signup';
 
-const Tab = createBottomTabNavigator();
-const Drawer = createDrawerNavigator();
-const Stack = createNativeStackNavigator();
+const Tab = createBottomTabNavigator<TabParams>();
+const Drawer = createDrawerNavigator<DrawerParams>();
+const Stack = createNativeStackNavigator<StackParams>();
+
+const tabIcon =
+  (iconName: string, iconPack?: IconSet) =>
+  ({focused}: {focused: boolean}) =>
+    (
+      <View
+        className={`h-12 w-12 items-center justify-center rounded-full ${
+          focused ? 'bg-green-400' : ''
+        }`}>
+        <VectorIcon
+          iconName={iconName}
+          iconPack={iconPack}
+          size={20}
+          color={focused ? 'white' : 'gray'}
+        />
+      </View>
+    );
 
 function TabNavigator() {
   return (
     <Tab.Navigator
-      initialRouteName="Dashboard"
-      sceneContainerStyle={
-        {
-          // backgroundColor: 'white',
-        }
-      }
-      screenOptions={({route}) => ({
+      screenOptions={{
         tabBarShowLabel: false,
         headerShown: false,
         tabBarStyle: {
@@ -50,44 +62,14 @@ function TabNavigator() {
           height: 70,
           borderTopStartRadius: 30,
           borderTopEndRadius: 30,
-          borderColor: 'black',
         },
-      })}>
-      {/* <Tab.Screen
-        name="MyEarnings"
-        component={MyEarnings}
-        options={{
-          tabBarIcon: ({focused}) => (
-            <View
-              className={`h-12 w-12 ${
-                focused ? 'bg-green-400' : ''
-              } justify-center items-center rounded-full`}>
-              <VectorIcon
-                iconName="money"
-                size={20}
-                color={focused ? 'white' : 'gray'}
-              />
-            </View>
-          ),
-        }}
-      /> */}
+      }}>
       <Tab.Screen
         name="Dashboard"
         component={Dashboard}
         options={{
-          tabBarIcon: ({focused}) => (
-            <View
-              className={`h-12 w-12 ${
-                focused ? 'bg-green-400' : ''
-              } justify-center items-center rounded-full`}>
-              <VectorIcon
-                iconName="food-bank"
-                iconPack="MaterialIcons"
-                size={20}
-                color={focused ? 'white' : 'gray'}
-              />
-            </View>
-          ),
+          tabBarAccessibilityLabel: 'Food',
+          tabBarIcon: tabIcon('food-bank', 'MaterialIcons'),
         }}
       />
       <Tab.Screen
@@ -95,18 +77,8 @@ function TabNavigator() {
         component={MyOrders}
         options={{
           headerShown: true,
-          tabBarIcon: ({focused}) => (
-            <View
-              className={`h-12 w-12 ${
-                focused ? 'bg-green-300' : ''
-              } justify-center items-center rounded-full`}>
-              <VectorIcon
-                iconName="list"
-                size={20}
-                color={focused ? 'white' : 'gray'}
-              />
-            </View>
-          ),
+          title: 'My orders',
+          tabBarIcon: tabIcon('list'),
         }}
       />
     </Tab.Navigator>
@@ -114,95 +86,108 @@ function TabNavigator() {
 }
 
 function RootStack() {
+  useRealtimeUpdates();
   return (
     <Drawer.Navigator
-      screenOptions={({navigation}) => ({
-        headerLeft: () => (
-          <View className="px-2">
-            <VectorIcon
-              iconName="arrow-left"
-              size={20}
-              color="black"
-              onPress={() => navigation.goBack()}
-            />
-          </View>
-        ),
-        drawerStyle: {
-          width: 200,
-        },
-      })}
-      drawerContent={props => <CustomDrawer {...props} />}
-      initialRouteName="Home">
-      <Drawer.Screen
-        name="Home"
-        options={{headerShown: false}}
-        component={TabNavigator}
-      />
-      <Drawer.Screen name="AddressList" component={AddressList} />
-      <Drawer.Screen name="MapPicker" component={MapPicker} />
+      screenOptions={{headerShown: false}}
+      drawerContent={CustomDrawer}>
+      <Drawer.Screen name="Home" component={TabNavigator} />
     </Drawer.Navigator>
   );
 }
 
-function Routes() {
-  const {isLogin, isDarkMode, hasSeenOnboarding} = useSelector(
-    (state: RootState) => state.userReducer,
+export default function Routes() {
+  const {isLogin, isDarkMode, hasSeenOnboarding} = useAppSelector(
+    state => state.userReducer,
   );
-  const scheme = useColorScheme();
-  React.useEffect(() => {
+  const {setColorScheme} = useColorScheme();
+
+  useEffect(() => {
     SplashScreen.hide();
   }, []);
 
-  const MyTheme = isDarkMode ? DarkTheme : DefaultTheme;
+  useEffect(() => {
+    setColorScheme(isDarkMode ? 'dark' : 'light');
+  }, [isDarkMode, setColorScheme]);
 
   return (
-    <NavigationContainer theme={MyTheme}>
-      <StatusBar backgroundColor={'black'} barStyle={'light-content'} />
-      <Stack.Navigator
-        initialRouteName={
-          isLogin && hasSeenOnboarding ? 'RootStack' : 'Onboarding'
-        }>
-        {!isLogin && !hasSeenOnboarding ? (
-          <Stack.Screen
-            name="Onboarding"
-            component={MyPager}
-            options={{headerShown: false}}
-          />
-        ) : null}
-        <Stack.Screen
-          name="Login"
-          component={Login}
-          options={{headerShown: false}}
-        />
-        <Stack.Screen name="ForgetPassword" component={ForgetPassword} />
-        <Stack.Screen
-          name="RootStack"
-          component={RootStack}
-          options={{headerShown: false}}
-        />
-        <Stack.Screen
-          name="Signup"
-          component={Signup}
-          options={{headerShown: false}}
-        />
-        <Stack.Screen
-          options={{headerShown: true, headerTitle: 'Your Cart'}}
-          name="CartPage"
-          component={CartPage}
-        />
-        <Stack.Screen
-          options={{headerShown: true, headerTitle: 'Make Payment'}}
-          name="CheckoutPage"
-          component={CheckoutPage}
-        />
-        <Stack.Screen
-          options={{headerShown: true, headerTitle: 'Chat'}}
-          name="ChatScreen"
-          component={ChatScreen}
-        />
+    <NavigationContainer
+      ref={navigationRef}
+      theme={isDarkMode ? DarkTheme : DefaultTheme}>
+      <StatusBar backgroundColor="black" barStyle="light-content" />
+      {/* Which screens exist depends on the login, so logging in or out moves
+          to the right one without any navigation code. */}
+      <Stack.Navigator>
+        {isLogin ? (
+          <>
+            <Stack.Screen
+              name="RootStack"
+              component={RootStack}
+              options={{headerShown: false}}
+            />
+            <Stack.Screen
+              name="CartPage"
+              component={CartPage}
+              options={{title: 'Your cart'}}
+            />
+            <Stack.Screen
+              name="CheckoutPage"
+              component={CheckoutPage}
+              options={{title: 'Checkout'}}
+            />
+            <Stack.Screen
+              name="AddressList"
+              component={AddressList}
+              options={{title: 'My addresses'}}
+            />
+            <Stack.Screen
+              name="MapPicker"
+              component={MapPicker}
+              options={{title: 'Choose a location'}}
+            />
+            <Stack.Screen
+              name="TrackOrder"
+              component={TrackOrder}
+              options={{title: 'Track your order'}}
+            />
+            <Stack.Screen
+              name="ChatScreen"
+              component={ChatScreen}
+              options={{title: 'Chat'}}
+            />
+            <Stack.Screen
+              name="Profile"
+              component={Profile}
+              options={{title: 'My profile'}}
+            />
+          </>
+        ) : (
+          <>
+            {!hasSeenOnboarding && (
+              <Stack.Screen
+                name="Onboarding"
+                component={MyPager}
+                options={{headerShown: false}}
+              />
+            )}
+            <Stack.Screen
+              name="Login"
+              component={Login}
+              options={{headerShown: false}}
+            />
+            <Stack.Screen
+              name="Signup"
+              component={Signup}
+              options={{headerShown: false}}
+            />
+            <Stack.Screen
+              name="ForgetPassword"
+              component={ForgetPassword}
+              options={{headerShown: false}}
+            />
+          </>
+        )}
       </Stack.Navigator>
     </NavigationContainer>
   );
 }
-
-export default Routes;

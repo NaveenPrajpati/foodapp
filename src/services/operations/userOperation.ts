@@ -1,20 +1,19 @@
-import {createAsyncThunk} from '@reduxjs/toolkit';
-import {BaseUrl, updateUserApi} from '../endPoints';
-import axios from 'axios';
+import {Address, Customer} from '../../utils/types';
+import {api, apiThunk} from '../api';
 
-export const editUser = createAsyncThunk(
-  'user/editUser',
-  async (data, {rejectWithValue}) => {
-    try {
-      const dat = data.data;
-      const response = await axios.patch(updateUserApi(data?.userId), dat, {
-        headers: {
-          'Content-Type': 'application/json',
-        },
-      });
-      return response.data;
-    } catch (error) {
-      return rejectWithValue(error.message);
-    }
-  },
+type CustomerChange =
+  | {name: string; email?: string}
+  | {addAddress: Omit<Address, '_id'>}
+  | {removeAddress: {_id: string}};
+
+export const editUser = apiThunk<
+  {message: string; data: Customer},
+  {userId: string; data: CustomerChange}
+>('user/editUser', ({userId, data}) =>
+  api.patch(`/customer/update/${userId}`, data),
+);
+
+export const deleteAccount = apiThunk<{message: string}>(
+  'user/deleteAccount',
+  () => api.delete('/auth/deleteCustomer'),
 );

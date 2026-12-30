@@ -1,10 +1,12 @@
-import {ScrollView, StyleSheet, Text, View} from 'react-native';
-import React, {PropsWithChildren} from 'react';
+import React from 'react';
+import {ScrollView, ScrollViewProps} from 'react-native';
 
-const Container = ({children}: PropsWithChildren) => {
+export default function Container(props: ScrollViewProps) {
   return (
-    <ScrollView className="flex-1 p-2 bg-white w-full ">{children}</ScrollView>
+    <ScrollView
+      className="flex-1 bg-white p-2 dark:bg-neutral-900"
+      keyboardShouldPersistTaps="handled"
+      {...props}
+    />
   );
-};
-
-export default Container;
+}

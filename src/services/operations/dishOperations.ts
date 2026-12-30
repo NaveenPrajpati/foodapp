@@ -1,33 +1,6 @@
-import {createAsyncThunk} from '@reduxjs/toolkit';
-import {BaseUrl, GetAllOrdersApi} from '../endPoints';
-import axios from 'axios';
+import {Kitchen} from '../../utils/types';
+import {api, apiThunk} from '../api';
 
-export const fetchKitchens = createAsyncThunk(
-  'kitchen/getAllKitchens',
-  async (_, {rejectWithValue}) => {
-    try {
-      const response = await axios.get(BaseUrl + '/customer/allKitchens');
-
-      return response.data;
-    } catch (error) {
-      return rejectWithValue(error.response.data);
-    }
-  },
-);
-
-export const fetchOrders = createAsyncThunk(
-  'orders/getAllOrders',
-  async (data, {rejectWithValue}) => {
-    try {
-      const response = await axios.get(GetAllOrdersApi, {
-        params: {
-          role: 'customer',
-          id: data.id,
-        },
-      });
-      return response.data;
-    } catch (error) {
-      return rejectWithValue(error.response.data);
-    }
-  },
+export const fetchKitchens = apiThunk<Kitchen[]>('kitchen/getAllKitchens', () =>
+  api.get('/customer/allKitchens'),
 );

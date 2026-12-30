@@ -1,31 +1,132 @@
-export interface dishType {
-  rating: number;
-  _id: string; // or a more specific ObjectId type if you have a library for it
-  name: string;
-  description: string;
-  tags: string[];
-  category: string;
-  price: number;
-  discount: number;
-  imagePath: string[];
-  __v: number; // Assuming this is a version number
+export type Coordinates = [longitude: number, latitude: number];
+
+export interface Address {
+  _id: string;
+  address: string;
+  city?: string;
+  state?: string;
+  zip?: string;
+  location?: {coordinates?: number[]};
 }
 
-interface Address {
-  street: string;
-  city: string;
-  state: string;
-  country: string;
-  postalCode: string;
-  // Add more fields as needed
-}
-
-// Interface representing a Customer document
-export interface customrType extends Document {
+export interface Customer {
+  _id: string;
   name: string;
   phone: string;
-  email?: string; // Optional email
-  password: string;
-  address: [string]; // Array of addresses
-  orders: string; // References to Order documents
+  email?: string;
+  address: Address[];
+}
+
+export interface DishOption {
+  name: string;
+  price: number;
+}
+
+export interface Dish {
+  _id: string;
+  name: string;
+  description?: string;
+  tags: string[];
+  category: string;
+  price?: number; // only on dishes from before sizes existed
+  discount?: number;
+  imagePath: string;
+  isVeg?: boolean;
+  makingTime?: number | null;
+  kitchen: string;
+  ratings?: {average?: number; totalReviews?: number};
+  availableOptions: DishOption[];
+}
+
+export interface Kitchen {
+  _id: string;
+  kitchenname: string;
+  kitchenImg?: string;
+  status: 'open' | 'close';
+  openingTime?: string;
+  closingTime?: string;
+  menuItems: Dish[];
+  ratings?: {average?: number; totalReviews?: number};
+}
+
+export interface CartItem {
+  product: Dish;
+  quantity: number;
+  option: number;
+}
+
+export type OrderStatus =
+  | 'pending'
+  | 'accepted'
+  | 'preparing'
+  | 'ready'
+  | 'picking up'
+  | 'shipped'
+  | 'On my way'
+  | 'delivered'
+  | 'cancelled'
+  | 'rejected';
+
+export type PaymentMethod = 'cod' | 'cop' | 'paid';
+
+export interface OrderedDish {
+  // null once the kitchen has deleted the dish
+  dishId: Pick<Dish, '_id' | 'name' | 'imagePath' | 'availableOptions'> | null;
+  option: number;
+  quantity: number;
+  // Missing on orders placed before the server saved them.
+  name?: string;
+  optionName?: string;
+  price?: number;
+}
+
+export interface Order {
+  _id: string;
+  orderNumber: number;
+  status: OrderStatus;
+  orderDate: string;
+  itemsPrice?: number;
+  deliveryFee?: number;
+  totalPrice: number;
+  paymentMethod: PaymentMethod;
+  homeDelivery?: boolean;
+  dishes: OrderedDish[];
+  kitchen: {
+    _id: string;
+    kitchenname: string;
+    phone?: string;
+    address?: Partial<Address>;
+  } | null;
+  deliveryAddress?: Partial<Address>;
+  deliveryDetails?: {
+    deliveryMan?: {
+      _id: string;
+      name: string;
+      phone?: string;
+      currentLocation?: {coordinates?: number[]};
+    };
+  };
+  cancelDetail?: {cancelledBy?: string; reason?: string};
+  chats: string[];
+  rating: number;
+  review?: string;
+}
+
+export interface Quote {
+  itemsPrice: number;
+  deliveryFee: number;
+  totalPrice: number;
+}
+
+/** A point chosen on the map, with whatever address the map service knows. */
+export interface Place {
+  latitude: number;
+  longitude: number;
+  display_name?: string;
+  address?: {
+    city?: string;
+    town?: string;
+    state?: string;
+    postcode?: string;
+  };
 }

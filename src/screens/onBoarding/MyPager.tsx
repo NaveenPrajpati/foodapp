@@ -1,8 +1,8 @@
 import React, {useEffect} from 'react';
-import {StyleSheet, View, Text, Button, Image, Pressable} from 'react-native';
+import {Image, Pressable, StyleSheet, Text, View} from 'react-native';
 import PagerView from 'react-native-pager-view';
-import {useDispatch} from 'react-redux';
 import {setOnBoardingStatus} from '../../redux/slices/customerSlice';
+import {useAppDispatch} from '../../redux/store';
 import VectorIcon from '../../components/VectorIcon';
 import Animated, {
   Easing,
@@ -12,8 +12,8 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
-const MyPager = ({navigation}) => {
-  const dispatch = useDispatch();
+const MyPager = () => {
+  const dispatch = useAppDispatch();
   const duration = 2000;
   const defaultAnim = useSharedValue(50);
   const linear = useSharedValue(100);
@@ -40,11 +40,10 @@ const MyPager = ({navigation}) => {
       -1,
       true,
     );
-  }, []);
+  }, [defaultAnim, linear]);
 
   const handleOnboardingFinish = () => {
     dispatch(setOnBoardingStatus(true));
-    navigation.navigate('Login');
   };
   return (
     <View style={{flex: 1}}>
@@ -58,7 +57,7 @@ const MyPager = ({navigation}) => {
             style={animatedDefault}
             className=" absolute text-lg items-center w-full h-full justify-end bottom-16 ">
             <Text className="text-red-500 font-bold bg-white py-2 px-8 text-2xl rounded-full opacity-70">
-              Enjoy you favourite dishes
+              Enjoy your favourite dishes
             </Text>
             <Animated.View
               style={animatedChanged}
@@ -74,7 +73,7 @@ const MyPager = ({navigation}) => {
           />
           <View className=" absolute text-lg items-center w-full h-full justify-end bottom-16 ">
             <Text className="text-white font-bold bg-black/80 py-2 px-8 text-2xl rounded-full opacity-50">
-              Enjoy you favourite dishes
+              Enjoy your favourite dishes
             </Text>
             <Text className="text-black font-bold bg-white py-2 px-8 text-2xl rounded-full opacity-50 mt-2">
               <VectorIcon iconName="arrow-left" size={25} color="blue" /> Swipe{' '}
@@ -89,7 +88,7 @@ const MyPager = ({navigation}) => {
           />
           <View className=" absolute text-lg items-center w-full h-full justify-end bottom-16 ">
             <Text className="text-white font-bold bg-black py-2 px-8 text-2xl rounded-full opacity-80">
-              Lets get started to enjoy Home food
+              Let's get started
             </Text>
             <Pressable
               onPress={handleOnboardingFinish}
@@ -110,13 +109,5 @@ export default MyPager;
 const styles = StyleSheet.create({
   viewPager: {
     flex: 1,
-  },
-  page: {
-    justifyContent: 'center',
-    alignItems: 'center',
-    flex: 1,
-  },
-  text: {
-    fontSize: 20,
   },
 });

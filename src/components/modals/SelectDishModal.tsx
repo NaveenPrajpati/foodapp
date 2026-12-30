@@ -1,165 +1,110 @@
+import React, {useState} from 'react';
 import {
-  View,
-  Text,
-  Modal,
   Alert,
+  Image,
+  Modal,
   Pressable,
-  TouchableOpacity,
-  ToastAndroid,
+  ScrollView,
+  Text,
+  View,
 } from 'react-native';
-import React, {useEffect, useState} from 'react';
-import {Image} from 'react-native';
-import {useDispatch, useSelector} from 'react-redux';
-import {RootState} from '../../redux/store';
-import {addDish, setTotalPrice, updateDish} from '../../redux/slices/cartSlice';
+import {setDish} from '../../redux/slices/cartSlice';
+import {useAppDispatch, useAppSelector} from '../../redux/store';
+import {optionPrice} from '../../utils/pricing';
+import {showToast} from '../../utils/toast';
+import {Dish} from '../../utils/types';
+import AppText from '../AppText';
+import ButtonMy from '../elements/ButtonMy';
+import RadioRow from '../elements/RadioRow';
+import QuantityPicker from '../QuantityPicker';
 import VectorIcon from '../VectorIcon';
-import Toast from 'react-native-toast-message';
-import {showToast} from '../../utils/utilityFunctions';
-import CheckBox from '@react-native-community/checkbox';
 
-type modalProp = {
-  onPress: () => void;
-  showDish: boolean;
-  cb: () => void;
-  item: any;
-};
+type SelectDishModalProps = {item: Dish; onClose: () => void};
 
-export default function SelectDishModal({
-  item,
-  onPress,
-  showDish,
-  cb,
-}: modalProp) {
-  const [quantity, setQuantity] = useState(1);
-  const [editIndex, setEditIndex] = useState(0);
-  const [isEdit, setIsEdit] = useState(false);
-  const [checkBox, setCheckBox] = useState(0);
+export default function SelectDishModal({item, onClose}: SelectDishModalProps) {
+  const {dishes} = useAppSelector(state => state.cartReducer);
+  const dispatch = useAppDispatch();
+  const inCart = (option: number) =>
+    dishes.find(it => it.product._id === item._id && it.option === option);
 
-  const {dishes, totalPrice, customer} = useSelector(
-    (state: RootState) => state.cartReducer,
+  const [option, setOption] = useState(
+    () => dishes.find(it => it.product._id === item._id)?.option ?? 0,
   );
+  const [quantity, setQuantity] = useState(inCart(option)?.quantity ?? 1);
 
-  const dispatch = useDispatch();
+  const chooseOption = (index: number) => {
+    setOption(index);
+    setQuantity(inCart(index)?.quantity ?? 1);
+  };
 
-  useEffect(() => {
-    dishes.map((it, index) => {
-      if (item._id == it.product._id) {
-        setIsEdit(true);
-        setQuantity(it.quantity);
-        setCheckBox(it.option);
-        setEditIndex(index);
-      }
-    });
-  }, []);
+  const save = () => {
+    dispatch(setDish({product: item, quantity, option}));
+    showToast('info', 'Cart updated');
+    onClose();
+  };
 
-  function handleAdd() {
-    if (isEdit) {
-      dispatch(
-        updateDish({
-          index: editIndex,
-          dish: {
-            product: item,
-            quantity,
-            option: checkBox,
-          },
-        }),
+  const handleAdd = () => {
+    if (dishes.some(it => it.product.kitchen !== item.kitchen)) {
+      Alert.alert(
+        'Start a new cart?',
+        'Your cart has dishes from another kitchen. They will be removed.',
+        [
+          {text: 'Keep my cart', style: 'cancel'},
+          {text: 'Start new cart', onPress: save},
+        ],
       );
     } else {
-      dispatch(addDish({product: item, quantity, option: checkBox}));
+      save();
     }
-    showToast('info', 'Item added to cart');
-    setQuantity(1);
-    cb();
-  }
-  console.log(JSON.stringify(item, null, 2));
+  };
+
   return (
-    <Modal
-      animationType="slide"
-      transparent={false}
-      visible={showDish}
-      onRequestClose={cb}>
-      <View className="bg-black px-1 pt-1 justify-between flex-1 ">
-        <View className="rounded-b-3xl bg-white relative flex-1">
-          <Image source={{uri: item?.imagePath}} className="w-full h-1/2" />
-          <View className="p-2">
-            <View className="flex-row justify-between  mt-4 items-center">
-              <Text className="text-black text-lg font-medium capitalize">
-                {item?.name}
-              </Text>
-              <View className="flex flex-row items-center rounded-lg mr-5">
-                <TouchableOpacity
-                  onPress={() => {
-                    setQuantity(prev => (prev > 1 ? prev - 1 : prev));
-                  }}
-                  className=" bg-gray-200 h-8 w-8 justify-center items-center rounded-l-md">
-                  <VectorIcon iconName="minus" color="black" size={10} />
-                </TouchableOpacity>
-                <View className="w-12 h-12 justify-center items-center bg-pink-200 rounded-md">
-                  <Text className=" text-xl font-semibold  text-black">
-                    {quantity}
-                  </Text>
-                </View>
-                <TouchableOpacity
-                  onPress={() => {
-                    setQuantity(pre => pre + 1);
-                  }}
-                  className=" bg-gray-200 h-8 w-8 justify-center items-center rounded-r-md">
-                  <VectorIcon iconName="plus" color="black" size={10} />
-                </TouchableOpacity>
-              </View>
+    <Modal animationType="slide" onRequestClose={onClose}>
+      <View className="flex-1 bg-white dark:bg-neutral-900">
+        <ScrollView className="flex-1">
+          <Image source={{uri: item.imagePath}} className="h-72 w-full" />
+          <View className="p-4">
+            <View className="flex-row items-center justify-between">
+              <AppText className="flex-1 text-xl font-bold capitalize">
+                {item.name}
+              </AppText>
+              <QuantityPicker
+                value={quantity}
+                onChange={by => setQuantity(value => Math.max(1, value + by))}
+              />
             </View>
-            {/* <Text className="text-black">Price: ₹{item?.price}</Text> */}
-
-            <Text className="text-black text-sm  ">{item?.description}</Text>
-
-            {true && (
-              <View>
-                <Text className="text-black text-lg font-medium">
-                  Available options
-                </Text>
-                {item.availableOptions.map((it, index) => (
-                  <View
-                    key={index}
-                    className="flex-row items-center gap-x-2 mt-1">
-                    <CheckBox
-                      className=" text-red-400"
-                      tintColor="black"
-                      style={{backgroundColor: 'black', borderRadius: 2}}
-                      disabled={false}
-                      value={checkBox == index}
-                      onValueChange={newValue => {
-                        setCheckBox(index);
-                      }}
-                    />
-                    <Text className="text-gray-600 font-semibold">
-                      {it.name} For ₹{it.price}
-                    </Text>
-                  </View>
-                ))}
-              </View>
+            {!!item.discount && (
+              <Text className="font-semibold text-green-600">
+                {item.discount}% off
+              </Text>
             )}
+            <AppText className="my-2">{item.description}</AppText>
+            <AppText className="text-lg font-medium">Choose a size</AppText>
+            {item.availableOptions.map((it, index) => (
+              <RadioRow
+                key={it.name + index}
+                label={`${it.name}  ₹${optionPrice(item, index)}`}
+                selected={option === index}
+                onPress={() => chooseOption(index)}
+              />
+            ))}
           </View>
-          <Pressable className="absolute right-2 top-2 " onPress={cb}>
-            <VectorIcon
-              iconName="close"
-              size={22}
-              color="red"
-              // style={{position: 'absolute'}}
-            />
-          </Pressable>
-        </View>
-
-        <View className="flex-row justify-between items-center bg-black px-5 py-1  h-20">
-          <Text className="text-lg font-semibold text-white">
-            ₹{item?.availableOptions[checkBox]?.price * quantity}
+        </ScrollView>
+        <Pressable
+          accessibilityLabel="Close"
+          hitSlop={12}
+          className="absolute right-3 top-3 h-9 w-9 items-center justify-center rounded-full bg-white"
+          onPress={onClose}>
+          <VectorIcon iconName="close" size={22} color="red" />
+        </Pressable>
+        <View className="flex-row items-center justify-between bg-black px-5 py-1">
+          <Text className="text-xl font-semibold text-white">
+            ₹{optionPrice(item, option) * quantity}
           </Text>
-          <TouchableOpacity
+          <ButtonMy
+            textButton={inCart(option) ? 'Update cart' : 'Add to cart'}
             onPress={handleAdd}
-            className="bg-green-400 mb-5 p-2 rounded-3xl ">
-            <Text className="text-white text-lg font-semibold text-center">
-              Add
-            </Text>
-          </TouchableOpacity>
+          />
         </View>
       </View>
     </Modal>

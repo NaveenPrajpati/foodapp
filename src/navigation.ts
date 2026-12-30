@@ -1,0 +1,25 @@
+import {NavigatorScreenParams} from '@react-navigation/native';
+import {Place} from './utils/types';
+
+export type TabParams = {Dashboard: undefined; MyOrders: undefined};
+export type DrawerParams = {Home: NavigatorScreenParams<TabParams> | undefined};
+export type StackParams = {
+  Onboarding: undefined;
+  Login: undefined;
+  Signup: undefined;
+  ForgetPassword: undefined;
+  RootStack: NavigatorScreenParams<DrawerParams> | undefined;
+  CartPage: undefined;
+  CheckoutPage: undefined;
+  ChatScreen: {orderId: string};
+  AddressList: {place?: Place} | undefined;
+  MapPicker: undefined;
+  TrackOrder: {orderId: string};
+  Profile: undefined;
+};
+
+declare global {
+  namespace ReactNavigation {
+    interface RootParamList extends StackParams {}
+  }
+}

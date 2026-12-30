@@ -1,0 +1,182 @@
+import React, {useState} from 'react';
+import {Image, Text, TouchableOpacity, View} from 'react-native';
+import {useNavigation} from '@react-navigation/native';
+import StarRating from 'react-native-star-rating-widget';
+import {useAppDispatch} from '../redux/store';
+import {updateOrder} from '../services/operations/orderOperations';
+import {
+  cancellableStatuses,
+  finishedStatuses,
+  orderStatusLabel,
+  trackableStatuses,
+} from '../utils/constants';
+import {Order} from '../utils/types';
+import {formatDate} from '../utils/utilityFunctions';
+import AppText from './AppText';
+import Card from './Card';
+import ButtonMy from './elements/ButtonMy';
+import InputTag from './elements/InputTag';
+import VectorIcon from './VectorIcon';
+
+type OrderCardProps = {
+  order: Order;
+  onCancel: () => void;
+  onReorder: () => void;
+};
+
+const statusColor = (status: Order['status']) => {
+  if (status === 'delivered') {
+    return 'text-green-600';
+  }
+  return status === 'cancelled' || status === 'rejected'
+    ? 'text-red-500'
+    : 'text-yellow-600';
+};
+
+const RatingForm = ({orderId}: {orderId: string}) => {
+  const [rating, setRating] = useState(0);
+  const [review, setReview] = useState('');
+  const dispatch = useAppDispatch();
+  return (
+    <View>
+      <InputTag
+        iconName="pencil"
+        placeholder="Write a review"
+        value={review}
+        onChangeText={setReview}
+      />
+      <View className="flex-row items-center justify-between">
+        <StarRating rating={rating} onChange={setRating} starSize={26} />
+        <ButtonMy
+          textButton="Submit"
+          disabled={rating === 0}
+          onPress={() =>
+            dispatch(updateOrder({id: orderId, data: {rating, review}}))
+          }
+        />
+      </View>
+    </View>
+  );
+};
+
+const Action = ({
+  icon,
+  label,
+  onPress,
+}: {
+  icon: string;
+  label: string;
+  onPress: () => void;
+}) => (
+  <TouchableOpacity
+    accessibilityRole="button"
+    className="ml-4 flex-row items-center py-2"
+    onPress={onPress}>
+    <VectorIcon iconName={icon} size={16} color="#2563eb" />
+    <Text className="ml-1 font-semibold text-blue-600">{label}</Text>
+  </TouchableOpacity>
+);
+
+export default function OrderCard({
+  order,
+  onCancel,
+  onReorder,
+}: OrderCardProps) {
+  const [expanded, setExpanded] = useState(false);
+  const navigation = useNavigation();
+  const finished = finishedStatuses.includes(order.status);
+
+  return (
+    <Card className="mx-2 mt-2">
+      <TouchableOpacity
+        accessibilityLabel="Order details"
+        onPress={() => setExpanded(value => !value)}>
+        <View className="flex-row justify-between">
+          <AppText className="flex-1 text-lg font-semibold">
+            {order.kitchen?.kitchenname ?? 'Kitchen'}
+          </AppText>
+          <AppText>{formatDate(order.orderDate)}</AppText>
+        </View>
+        <Text className={`font-semibold ${statusColor(order.status)}`}>
+          {orderStatusLabel[order.status]}
+        </Text>
+        <View className="flex-row items-center justify-between">
+          <AppText>
+            #{order.orderNumber} · {order.dishes.length} items · ₹
+            {order.totalPrice}
+            {order.rating > 0 && `  ★ ${order.rating}/5`}
+          </AppText>
+          <VectorIcon
+            iconName={expanded ? 'keyboard-arrow-up' : 'keyboard-arrow-down'}
+            iconPack="MaterialIcons"
+            size={26}
+            color="gray"
+          />
+        </View>
+      </TouchableOpacity>
+
+      {expanded && (
+        <View className="border-t border-gray-200 pt-2">
+          {order.dishes.map((item, index) => {
+            const option = item.dishId?.availableOptions[item.option];
+            return (
+              <View key={index} className="mb-2 flex-row items-center">
+                <Image
+                  source={{uri: item.dishId?.imagePath}}
+                  className="h-12 w-12 rounded-lg bg-gray-200"
+                />
+                <View className="ml-2">
+                  <AppText className="font-semibold">
+                    {item.name ?? item.dishId?.name ?? 'Removed dish'}
+                  </AppText>
+                  <AppText>
+                    {item.optionName ?? option?.name} ₹
+                    {item.price ?? option?.price} x {item.quantity}
+                  </AppText>
+                </View>
+              </View>
+            );
+          })}
+          <AppText>
+            {order.homeDelivery === false
+              ? 'Pick up at the kitchen'
+              : `Deliver to: ${order.deliveryAddress?.address ?? ''}`}
+          </AppText>
+          {order.cancelDetail?.reason && (
+            <AppText>Reason: {order.cancelDetail.reason}</AppText>
+          )}
+        </View>
+      )}
+
+      {order.status === 'delivered' && !order.rating && (
+        <RatingForm orderId={order._id} />
+      )}
+
+      <View className="flex-row flex-wrap justify-end">
+        {finished ? (
+          <Action icon="repeat" label="Order again" onPress={onReorder} />
+        ) : (
+          <Action
+            icon="comments"
+            label="Chat"
+            onPress={() =>
+              navigation.navigate('ChatScreen', {orderId: order._id})
+            }
+          />
+        )}
+        {trackableStatuses.includes(order.status) && (
+          <Action
+            icon="location-arrow"
+            label="Track"
+            onPress={() =>
+              navigation.navigate('TrackOrder', {orderId: order._id})
+            }
+          />
+        )}
+        {cancellableStatuses.includes(order.status) && (
+          <Action icon="close" label="Cancel" onPress={onCancel} />
+        )}
+      </View>
+    </Card>
+  );
+}

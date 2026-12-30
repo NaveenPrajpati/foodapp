@@ -1,52 +1,54 @@
-import {createAsyncThunk} from '@reduxjs/toolkit';
-import {
-  BaseUrl,
-  GetAllOrdersApi,
-  PlaceOrderApi,
-  updataOrderApi,
-} from '../endPoints';
-import axios from 'axios';
+import {CartItem, Order, PaymentMethod, Quote} from '../../utils/types';
+import {api, apiThunk} from '../api';
 
-export const fetchOrders = createAsyncThunk(
+export const orderItems = (dishes: CartItem[]) =>
+  dishes.map(({product, quantity, option}) => ({
+    dishId: product._id,
+    quantity,
+    option,
+  }));
+
+export const fetchQuote = (dishes: CartItem[], paymentMethod: PaymentMethod) =>
+  api.post<Quote>('/customer/quote', {
+    dishes: orderItems(dishes),
+    paymentMethod,
+  });
+
+export const fetchOrders = apiThunk<{orders: Order[]}>(
   'orders/getAllOrders',
-  async (data, {rejectWithValue}) => {
-    try {
-      const response = await axios.get(GetAllOrdersApi, {
-        params: {
-          role: 'customer',
-          id: data.id,
-        },
-      });
-      return response.data;
-    } catch (error) {
-      return rejectWithValue(error.response.data);
-    }
-  },
+  () => api.get('/common/getAllOrders'),
 );
 
-export const updateOrder = createAsyncThunk(
-  'orders/updateOrder',
-  async (data, {rejectWithValue}) => {
-    try {
-      const response = await axios.patch(updataOrderApi(data.id), data.data);
-      return response.data;
-    } catch (error) {
-      return rejectWithValue(error.response.data);
-    }
-  },
+export const fetchOrder = apiThunk<{order: Order}, string>(
+  'orders/getOrder',
+  id => api.get(`/common/orders/${id}`),
 );
-export const placeOrder = createAsyncThunk(
+
+type OrderChange =
+  | {status: 'cancelled'; reason?: string}
+  | {rating: number; review?: string};
+
+export const updateOrder = apiThunk<
+  {message: string; updatedOrder: Order},
+  {id: string; data: OrderChange}
+>('orders/updateOrder', ({id, data}) =>
+  api.patch(`/common/updateOrder/${id}`, data),
+);
+
+export const placeOrder = apiThunk<{message: string; order: Order}, FormData>(
   'orders/placeOrder',
-  async (data, {rejectWithValue}) => {
-    try {
-      const response = await axios.post(PlaceOrderApi, data, {
-        headers: {
-          'Content-Type': 'multipart/form-data',
-        },
-      });
-      return response.data;
-    } catch (error) {
-      return rejectWithValue(error.response.data);
-    }
-  },
+  data =>
+    api.post('/customer/placeOrder', data, {
+      headers: {'Content-Type': 'multipart/form-data'},
+    }),
 );
+
+export const sendMessage = apiThunk<
+  {chats: string[]},
+  {orderId: string; message: string}
+>('orders/sendMessage', async ({orderId, message}) => {
+  const {data} = await api.post(`/common/orders/${orderId}/messages`, {
+    message,
+  });
+  return {data: {chats: data.chats}};
+});

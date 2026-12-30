@@ -1,60 +1,40 @@
-import {View, Text, TextInput} from 'react-native';
-import React, {ForwardedRef} from 'react';
-import VectorIcon from '../VectorIcon';
+import React from 'react';
+import {Text, TextInput, TextInputProps, View} from 'react-native';
+import VectorIcon, {IconSet} from '../VectorIcon';
 
-//Interface to expose the input focus method.
-interface InputTagRef {
-  focus(): void;
-}
-
-interface propType {
-  placeholder: string;
-  value?: string;
-  onChangeText: (e: string) => void;
+type InputProps = TextInputProps & {
   label?: string;
-  inputMode?: string;
   iconName?: string;
-  iconPack?: string;
-  ref?: ForwardedRef<InputTagRef>;
-  error?: string;
-}
+  iconPack?: IconSet;
+  error?: string | false;
+};
 
 export default function InputTag({
-  placeholder,
-  value,
-  onChangeText,
   label,
-  inputMode,
-  iconPack,
-  iconName,
-  ref,
+  iconPack = 'FontAwesome',
+  iconName = 'user',
   error,
-  ...atrs
-}: propType) {
+  ...inputProps
+}: InputProps) {
   return (
-    <View className="mt-5">
+    <View className="mt-4 w-full">
       {label && <Text className="font-semibold text-gray-500">{label}</Text>}
-      <View className="flex-row items-center p-2 rounded-2xl   bg-slate-100">
-        <View className="rounded-full justify-center items-center bg-white h-8 w-8">
+      <View className="flex-row items-center rounded-2xl bg-slate-100 p-2 dark:bg-neutral-700">
+        <View className="h-8 w-8 items-center justify-center rounded-full bg-white">
           <VectorIcon
-            iconName={iconName ? iconName : 'user'}
-            iconPack={iconPack ? iconPack : 'FontAwesome'}
-            size={20}
+            iconName={iconName}
+            iconPack={iconPack}
+            size={18}
             color="black"
           />
         </View>
         <TextInput
-          {...atrs}
-          ref={ref}
-          value={value}
-          inputMode={inputMode}
-          className="rounded-md p-1 w-full text-lg text-black"
-          placeholder={placeholder}
-          placeholderTextColor={'gray'}
-          onChangeText={onChangeText}
+          className="ml-1 flex-1 p-1 text-lg text-black dark:text-white"
+          placeholderTextColor="gray"
+          {...inputProps}
         />
       </View>
-      {error && <Text className="text-red-500 text-left">{error}</Text>}
+      {error && <Text className="text-red-500">{error}</Text>}
     </View>
   );
 }

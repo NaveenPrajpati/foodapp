@@ -1,71 +1,36 @@
-import {
-  View,
-  Text,
-  FlatList,
-  Image,
-  Button,
-  TouchableOpacity,
-  TextInput,
-} from 'react-native';
-import React, {useEffect, useState} from 'react';
-import {useDispatch, useSelector} from 'react-redux';
-import WarningModal from '../components/WarningModal';
-import Icon2 from 'react-native-vector-icons/Feather';
-import Navbar from '../components/Header';
-import CartPriceCard from '../components/CartPriceCard';
-import PriceSummery from '../components/PriceSummery';
-import VectorIcon from '../components/VectorIcon';
-import {removeDish} from '../redux/slices/cartSlice';
+import React from 'react';
+import {FlatList, View} from 'react-native';
 import {useNavigation} from '@react-navigation/native';
-import CardPageCard from '../components/CartPageCard';
+import CartPageCard from '../components/CartPageCard';
+import ButtonMy from '../components/elements/ButtonMy';
+import Message from '../components/Message';
+import PriceSummery from '../components/PriceSummery';
+import {useQuote} from '../hooks/useQuote';
+import {useAppSelector} from '../redux/store';
 
 export default function CartPage() {
-  const [warning, setWarning] = useState(false);
-  const {dishes} = useSelector(state => state.cartReducer);
-  const dispatch = useDispatch();
-  const {isLogin} = useSelector(state => state.userReducer);
-
-  const [shippingCharge, setShippingCharge] = useState(50);
-  const [totalPrice, setTotalPrice] = useState(0);
+  const {dishes} = useAppSelector(state => state.cartReducer);
   const navigation = useNavigation();
+  const {quote, error, retry} = useQuote(dishes, 'cod');
 
-  // console.log(JSON.stringify(dishes, null, 2));
-
-  useEffect(() => {
-    let total = 0;
-    for (let i = 0; i < dishes.length; i++) {
-      total =
-        total +
-        dishes[i].quantity *
-          dishes[i].product.availableOptions[dishes[i]?.option]?.price;
-    }
-    setTotalPrice(total);
-  }, [dishes]);
-
+  if (!dishes.length) {
+    return <Message text="Your cart is empty" />;
+  }
   return (
-    <View className="flex-1 bg-white">
-      {dishes.length == 0 ? (
-        <View>
-          <Text>cart is Empty</Text>
-        </View>
-      ) : (
-        <View className="flex-1 p-5">
-          <View className="flex-1 justify-between">
-            <View className="flex-1">
-              <FlatList
-                data={dishes}
-                renderItem={({item, index}) => (
-                  <CardPageCard item={item} index={index} />
-                )}
-              />
-            </View>
-
-            {/* price summary */}
-            <PriceSummery />
-          </View>
-        </View>
-      )}
-      {warning && <WarningModal message={'please login to checkout'} />}
+    <View className="flex-1 bg-white p-3 dark:bg-neutral-900">
+      <FlatList
+        data={dishes}
+        keyExtractor={item => `${item.product._id}-${item.option}`}
+        renderItem={({item, index}) => (
+          <CartPageCard item={item} index={index} />
+        )}
+      />
+      <PriceSummery quote={quote} error={error} onRetry={retry} />
+      <ButtonMy
+        textButton="Checkout"
+        disabled={!quote}
+        onPress={() => navigation.navigate('CheckoutPage')}
+      />
     </View>
   );
 }

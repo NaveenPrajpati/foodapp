@@ -1,225 +1,200 @@
-import {
-  View,
-  Text,
-  TouchableOpacity,
-  TouchableHighlight,
-  ToastAndroid,
-  TextInput,
-  Alert,
-  Image,
-  ScrollView,
-} from 'react-native';
-import React, {useEffect, useState} from 'react';
-import {useDispatch, useSelector} from 'react-redux';
-import RazorpayCheckout from 'react-native-razorpay';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import ButtonMy from '../components/elements/ButtonMy';
-import {launchImageLibrary} from 'react-native-image-picker';
-import axios from 'axios';
-import {BaseUrl, socket} from '../services/endPoints';
-import {downloadButton, showToast} from '../utils/utilityFunctions';
-import {emptyCart} from '../redux/slices/cartSlice';
+import React, {useState} from 'react';
+import {Image, TextInput, View} from 'react-native';
 import {useNavigation} from '@react-navigation/native';
-import Toast from 'react-native-toast-message';
-import CheckBox from '@react-native-community/checkbox';
-import {RootState} from '../redux/store';
-import {AdvancedImage} from 'cloudinary-react-native';
-import {Cloudinary} from '@cloudinary/url-gen';
-import {paymentOption} from '../utils/constants';
-import InputTag from '../components/elements/InputTag';
-import VectorIcon from '../components/VectorIcon';
-import RNFS from 'react-native-fs';
+import {Asset, launchImageLibrary} from 'react-native-image-picker';
+import RazorpayCheckout from 'react-native-razorpay';
+import AppText from '../components/AppText';
+import Container from '../components/Container';
+import ButtonMy from '../components/elements/ButtonMy';
+import RadioRow from '../components/elements/RadioRow';
+import Message from '../components/Message';
 import PriceSummery from '../components/PriceSummery';
-import {placeOrder} from '../services/operations/orderOperations';
+import {RAZORPAY_KEY} from '../config';
+import {useQuote} from '../hooks/useQuote';
+import {emptyCart} from '../redux/slices/cartSlice';
+import {useAppDispatch, useAppSelector} from '../redux/store';
+import {orderItems, placeOrder} from '../services/operations/orderOperations';
+import {paymentOptions} from '../utils/constants';
+import {showToast} from '../utils/toast';
+import {saveQrImage} from '../utils/utilityFunctions';
 
-export default function CheckoutPage({route}) {
-  const {price} = route.params;
-  const {dishes} = useSelector((state: RootState) => state.cartReducer);
-  const {isLogin, userData, deliveryAddress} = useSelector(
-    (state: RootState) => state.userReducer,
-  );
-  const [orderNote, setOrderNote] = useState('');
-  const [selectedImg, setSelectedImg] = useState('');
-  const [addressIndex, setAddressIndex] = useState(0);
-  const [checkBox, setCheckBox] = useState(2);
-  const [ppImg, setPpImg] = useState('');
-  const dispatch = useDispatch();
+export default function CheckoutPage() {
+  const dispatch = useAppDispatch();
   const navigation = useNavigation();
+  const {dishes} = useAppSelector(state => state.cartReducer);
+  const {userData} = useAppSelector(state => state.userReducer);
+  const {placing} = useAppSelector(state => state.orders);
 
-  const options = {
-    description: 'Credits towards consultation',
-    image: 'https://i.imgur.com/3g7nmJC.png',
-    currency: 'INR',
-    key: 'rzp_test_yn1EU6TpuP92CZ', // Your api key
-    amount: (price * 100).toString(),
-    name: 'My Kitchen',
-    prefill: {
-      email: userData.email,
-      contact: userData.phone,
-      name: userData.name,
-    },
-    theme: {color: '#ffff00'},
+  const [payment, setPayment] = useState(paymentOptions[0]);
+  const [addressIndex, setAddressIndex] = useState(0);
+  const [note, setNote] = useState('');
+  const [receipt, setReceipt] = useState<Asset>();
+  // Kept if saving the order fails after paying, so trying again does not
+  // charge a second time.
+  const [paymentId, setPaymentId] = useState('');
+
+  const {quote, error, retry} = useQuote(dishes, payment.method);
+  const addresses = userData?.address ?? [];
+  const isPickup = payment.id === 'cop';
+
+  const pickReceipt = async () => {
+    const {assets} = await launchImageLibrary({
+      mediaType: 'photo',
+      quality: 0.7,
+      maxWidth: 1600,
+      maxHeight: 1600,
+    });
+    if (assets?.[0]) {
+      setReceipt(assets[0]);
+    }
   };
 
-  async function pickImage() {
-    const result = await launchImageLibrary({mediaType: 'photo'});
-    const imageFile = result.assets[0];
-    setSelectedImg(imageFile);
-  }
+  const payOnline = async (amount: number) => {
+    try {
+      const result = await RazorpayCheckout.open({
+        key: RAZORPAY_KEY,
+        name: 'Food App',
+        description: 'Food order',
+        currency: 'INR',
+        amount: Math.round(amount * 100), // in paise
+        prefill: {
+          name: userData?.name,
+          contact: userData?.phone,
+          email: userData?.email,
+        },
+        theme: {color: '#16a34a'},
+      });
+      setPaymentId(result.razorpay_payment_id);
+      return result.razorpay_payment_id;
+    } catch {
+      showToast('error', 'Payment was not completed');
+      return undefined;
+    }
+  };
 
-  async function handleCheckout() {
-    if (userData.address?.length == 0) {
-      showToast('info', 'address not selected');
+  const handleCheckout = async () => {
+    if (!quote) {
       return;
     }
-    const data = {
-      totalPrice: price,
-      customer: userData._id,
-      dishes: dishes.map(item => ({
-        dishId: item.product._id,
-        quantity: item.quantity,
-        option: item.option,
-      })),
-      shippingAddress: addressIndex,
-      orderNotes: orderNote,
-      kitchen: dishes[0].product.kitchen,
-    };
+    if (!isPickup && !addresses[addressIndex]) {
+      showToast('info', 'Add a delivery address first');
+      return;
+    }
+    if (payment.id === 'receipt' && !receipt) {
+      showToast('info', 'Upload your payment receipt first');
+      return;
+    }
+    let paid: string | undefined;
+    if (payment.id === 'online') {
+      paid = paymentId || (await payOnline(quote.totalPrice));
+      if (!paid) {
+        return;
+      }
+    }
 
-    const formData = new FormData();
-
-    if (paymentOption[checkBox].value === 'PP') {
-      formData.append('imageData', {
-        uri: selectedImg.uri,
-        type: 'image/jpeg',
-        name: selectedImg.fileName,
+    const form = new FormData();
+    form.append(
+      'orderData',
+      JSON.stringify({
+        dishes: orderItems(dishes),
+        shippingAddress: addressIndex,
+        paymentMethod: payment.method,
+        totalPrice: quote.totalPrice,
+        paymentId: paid,
+        orderNotes: note.trim(),
+      }),
+    );
+    if (payment.id === 'receipt' && receipt) {
+      form.append('imageData', {
+        uri: receipt.uri,
+        type: receipt.type ?? 'image/jpeg',
+        name: receipt.fileName ?? 'receipt.jpg',
       });
-      data.paymentMethod = 'paid';
-    } else if (paymentOption[checkBox].value === 'PAY') {
-      try {
-        const dat = await RazorpayCheckout.open(options); // Corrected "data" assignment
-        console.log(data);
-        data.paymentMethod = 'paid';
-        data.paymentId = dat.razorpay_payment_id;
-      } catch (error) {
-        // console.error(JSON.stringify(error, null, 2));
-        showToast('error', error.error.reason);
-        return; // Exit the function if Razorpay fails
-      }
+    }
+
+    const result = await dispatch(placeOrder(form));
+    if (placeOrder.fulfilled.match(result)) {
+      navigation.navigate('RootStack', {
+        screen: 'Home',
+        params: {screen: 'MyOrders'},
+      });
+      dispatch(emptyCart());
     } else {
-      data.paymentMethod = 'cod'; // Set payment method
-      data.status = 'pending';
-      data.homeDelivery = true;
+      retry(); // the price or the menu may have changed
     }
+  };
 
-    formData.append('orderData', JSON.stringify(data));
-
-    try {
-      const response = await dispatch(placeOrder(formData));
-      if (placeOrder.fulfilled.match(response)) {
-        showToast('success', 'Success', 'Your order placed');
-        dispatch(emptyCart());
-        socket.emit('orderPlaced', {
-          user: userData.name + ' place new order',
-          price: price,
-          kitchen: dishes[0].product.kitchen,
-        });
-        navigation.navigate('MyOrders', {replace: true});
-      }
-    } catch (err) {
-      console.error('Error placing order:', err); // More descriptive error handling
-      showToast('error', 'Error', 'Failed to place order'); // Notify the user of the error
-    }
+  if (!dishes.length) {
+    return <Message text="Your cart is empty" />;
   }
-
   return (
-    <ScrollView className=" flex-1 p-2">
-      <View>
-        <Text className="text-black text-lg font-semibold">Select address</Text>
-        {userData?.address?.map((item, index) => (
-          <View key={index} className="flex-row items-center gap-x-2 mt-1">
-            <CheckBox
-              className=" text-red-400"
-              tintColor="black"
-              style={{backgroundColor: 'black', borderRadius: 2}}
-              disabled={false}
-              value={addressIndex == index}
-              onValueChange={newValue => {
-                setAddressIndex(index);
-              }}
+    <Container>
+      {!isPickup && (
+        <View className="mb-4">
+          <AppText className="text-lg font-semibold">Deliver to</AppText>
+          {addresses.map((item, index) => (
+            <RadioRow
+              key={item._id}
+              label={item.address}
+              selected={index === addressIndex}
+              onPress={() => setAddressIndex(index)}
             />
-            <Text className="text-gray-600 font-semibold">{item.address}</Text>
-          </View>
-        ))}
-      </View>
-
-      <ButtonMy
-        textButton="Add Address"
-        onPress={() => {
-          navigation.navigate('AddressList');
-        }}
-      />
-
-      <View>
-        <Text className="text-black text-lg font-semibold">
-          Select Payment Mode
-        </Text>
-        {paymentOption.map((item, index) => (
-          <View key={index} className="flex-row items-center gap-x-2 mt-1">
-            <CheckBox
-              className=" text-red-400"
-              tintColor="black"
-              style={{backgroundColor: 'black', borderRadius: 2}}
-              disabled={false}
-              value={checkBox == index}
-              onValueChange={newValue => {
-                setCheckBox(index);
-              }}
-            />
-            <Text className="text-gray-600 font-semibold">{item.label}</Text>
-          </View>
-        ))}
-      </View>
-      {checkBox == 3 && (
-        <View className="my-5 px-5 relative">
-          <Image
-            source={
-              selectedImg?.uri
-                ? {uri: selectedImg.uri}
-                : require('../assets/images/qr.png')
-            }
-            resizeMode="contain"
-            className=" w-[200px] h-[200px] mx-auto"
-          />
-          <Text className=" mx-auto">Pay On This QR</Text>
-          <VectorIcon
-            iconName={selectedImg.uri ? 'close' : 'download'}
-            color="black"
-            size={20}
-            style={{position: 'absolute', right: 10}}
-            onPress={() => {
-              if (selectedImg.uri) {
-                setSelectedImg({});
-              } else {
-                downloadButton();
-              }
-            }}
+          ))}
+          <ButtonMy
+            textButton="Add address"
+            onPress={() => navigation.navigate('AddressList')}
           />
         </View>
       )}
 
-      <TextInput
-        placeholder="Any Note For Kitchen"
-        placeholderTextColor={'gray'}
-        className=" bg-gray-200 p-2 my-2 text-black"
-        onChangeText={e => setOrderNote(e)}
-      />
-      {checkBox == 3 && (
-        <ButtonMy textButton={`upload payment image`} onPress={pickImage} />
+      <AppText className="text-lg font-semibold">Payment</AppText>
+      {paymentOptions.map(item => (
+        <RadioRow
+          key={item.id}
+          label={item.label}
+          selected={item.id === payment.id}
+          onPress={() => setPayment(item)}
+        />
+      ))}
+
+      {payment.id === 'receipt' && (
+        <View className="my-3 items-center">
+          <Image
+            source={
+              receipt?.uri
+                ? {uri: receipt.uri}
+                : require('../assets/images/qr.png')
+            }
+            resizeMode="contain"
+            className="h-52 w-52"
+          />
+          <View className="flex-row">
+            <ButtonMy textButton="Save QR code" onPress={saveQrImage} />
+            <View className="w-2" />
+            <ButtonMy
+              textButton={receipt ? 'Change receipt' : 'Upload receipt'}
+              onPress={pickReceipt}
+            />
+          </View>
+        </View>
       )}
+
+      <TextInput
+        placeholder="Any note for the kitchen"
+        placeholderTextColor="gray"
+        maxLength={500}
+        multiline
+        value={note}
+        onChangeText={setNote}
+        className="my-2 rounded-xl bg-slate-100 p-3 text-black dark:bg-neutral-700 dark:text-white"
+      />
+      <PriceSummery quote={quote} error={error} onRetry={retry} />
       <ButtonMy
-        textButton={`${paymentOption[checkBox].label}  ₹${price}`}
+        textButton={quote ? `Place order  ₹${quote.totalPrice}` : 'Place order'}
+        disabled={!quote}
+        loading={placing}
         onPress={handleCheckout}
       />
-    </ScrollView>
+    </Container>
   );
 }

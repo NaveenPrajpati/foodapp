@@ -1,24 +1,35 @@
-import {View, Text, TouchableOpacity} from 'react-native';
 import React from 'react';
-import {useTheme} from '@react-navigation/native';
+import {ActivityIndicator, Text, TouchableOpacity} from 'react-native';
 
-type buttonProp = {
+type ButtonProps = {
   onPress: () => void;
   textButton: string;
+  loading?: boolean;
+  disabled?: boolean;
 };
 
-export default function ButtonMy({onPress, textButton}: buttonProp) {
-  const {colors} = useTheme();
+export default function ButtonMy({
+  onPress,
+  textButton,
+  loading,
+  disabled,
+}: ButtonProps) {
+  const inactive = loading || disabled;
   return (
     <TouchableOpacity
+      accessibilityRole="button"
       onPress={onPress}
-      // style={{backgroundColor: colors.card}}
-      className="bg-black  px-4 py-1 rounded-3xl my-2">
-      <Text
-        // style={{color: colors.text}}
-        className="text-white text-lg font-semibold text-center">
-        {textButton}
-      </Text>
+      disabled={inactive}
+      className={`my-2 rounded-3xl bg-black px-6 py-2 dark:bg-green-600 ${
+        inactive ? 'opacity-50' : ''
+      }`}>
+      {loading ? (
+        <ActivityIndicator color="white" />
+      ) : (
+        <Text className="text-center text-lg font-semibold text-white">
+          {textButton}
+        </Text>
+      )}
     </TouchableOpacity>
   );
 }

@@ -1,96 +1,104 @@
-// ChatScreen.js
 import React, {useEffect, useRef, useState} from 'react';
 import {
-  View,
-  Text,
-  TextInput,
-  Button,
-  ScrollView,
   KeyboardAvoidingView,
   Platform,
+  ScrollView,
+  Text,
+  TextInput,
+  View,
 } from 'react-native';
-import {socket, updataOrderApi} from '../services/endPoints';
-import {useSelector} from 'react-redux';
-import {RootState} from '../redux/store';
+import {NativeStackScreenProps} from '@react-navigation/native-stack';
 import ButtonMy from '../components/elements/ButtonMy';
-import axios from 'axios';
+import Message from '../components/Message';
+import {ACCOUNT_ROLE} from '../config';
+import {StackParams} from '../navigation';
+import {useAppDispatch, useAppSelector} from '../redux/store';
+import {fetchOrder, sendMessage} from '../services/operations/orderOperations';
 
-const ChatScreen = ({route}) => {
-  const {userData} = useSelector((state: RootState) => state.userReducer);
-  const {room, item} = route.params;
-  // const [room, setRoom] = useState(userData._id);
-  const [message, setMessage] = useState('');
-  const [messages, setMessages] = useState(item?.chats);
-  const scrollViewRef = useRef();
+const senderNames: Record<string, string> = {
+  customer: 'Customer',
+  kitchen: 'Kitchen',
+  deliveryMan: 'Delivery agent',
+  admin: 'Support',
+};
 
-  function updateMessages(msg) {
-    axios
-      .patch(updataOrderApi(item._id), {chats: msg})
-      .then(res => {})
-      .catch(err => {
-        console.log(err);
-      });
-  }
+type ChatScreenProps = NativeStackScreenProps<StackParams, 'ChatScreen'>;
+
+export default function ChatScreen({route}: ChatScreenProps) {
+  const {orderId} = route.params;
+  const dispatch = useAppDispatch();
+  const chats = useAppSelector(
+    state => state.orders.allOrders.find(it => it._id === orderId)?.chats,
+  );
+  const [text, setText] = useState('');
+  const [sending, setSending] = useState(false);
+  const list = useRef<ScrollView>(null);
 
   useEffect(() => {
-    socket.emit('joinRoom', userData._id);
-    socket.on('receiveMessage', message => {
-      setMessages(prevMessages => [...prevMessages, message]);
-    });
-    return () => {
-      socket.off('receiveMessage');
-    };
-  }, [room]);
+    dispatch(fetchOrder(orderId));
+  }, [dispatch, orderId]);
 
-  const sendMessage = () => {
-    if (message.trim()) {
-      const msg = [...messages, 'customer:' + message];
-      updateMessages(msg);
-      setMessages(prevMessages => [...prevMessages, 'customer:' + message]);
-      socket.emit('sendMessage', {room, message: 'customer:' + message});
-      setMessage('');
+  const send = async () => {
+    const message = text.trim();
+    if (!message) {
+      return;
+    }
+    setSending(true);
+    const result = await dispatch(sendMessage({orderId, message}));
+    setSending(false);
+    if (sendMessage.fulfilled.match(result)) {
+      setText('');
     }
   };
 
   return (
     <KeyboardAvoidingView
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-      className="flex-1">
-      <View className="flex-1">
-        <ScrollView
-          className="p-2"
-          // onContentSizeChange={() =>
-          //   scrollViewRef.current.scrollToEnd({animated: true})
-          // }
-        >
-          {messages.map((message, index) => (
-            <View key={index} className="mb-2 w-fit">
-              <Text
-                className={` p-2 rounded-lg w-fit text-black font-medium ${
-                  message.startsWith('customer')
-                    ? 'text-right text-black'
-                    : ' text-left text-blue-600'
-                } `}>
-                {message.startsWith('customer')
-                  ? message.substring(9)
-                  : message.substring(8)}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      keyboardVerticalOffset={90}
+      className="flex-1 bg-white dark:bg-neutral-900">
+      <ScrollView
+        ref={list}
+        className="flex-1 p-2"
+        onContentSizeChange={() => list.current?.scrollToEnd()}>
+        {chats?.length === 0 && <Message text="No messages yet" />}
+        {chats?.map((chat, index) => {
+          const separator = chat.indexOf(':');
+          const sender = chat.slice(0, separator);
+          const isMine = sender === ACCOUNT_ROLE;
+          return (
+            <View
+              key={index}
+              className={`mb-2 max-w-[80%] rounded-xl p-2 ${
+                isMine ? 'self-end bg-green-600' : 'self-start bg-gray-200'
+              }`}>
+              {!isMine && (
+                <Text className="text-xs text-gray-600">
+                  {senderNames[sender] ?? sender}
+                </Text>
+              )}
+              <Text className={isMine ? 'text-white' : 'text-black'}>
+                {chat.slice(separator + 1)}
               </Text>
             </View>
-          ))}
-        </ScrollView>
-        <View className="flex-row items-center p-2 border-t bg-slate-200">
-          <TextInput
-            className="flex-1 border  rounded-lg p-2 mr-2 text-white bg-black font-medium text-lg"
-            placeholder="Type a message"
-            value={message}
-            onChangeText={setMessage}
-          />
-          <ButtonMy textButton="Send" onPress={sendMessage} />
-          {/* <Button title="Send" onPress={sendMessage} /> */}
-        </View>
+          );
+        })}
+      </ScrollView>
+      <View className="flex-row items-center border-t border-gray-200 p-2">
+        <TextInput
+          className="mr-2 flex-1 rounded-xl bg-slate-100 p-3 text-black dark:bg-neutral-700 dark:text-white"
+          placeholder="Type a message"
+          placeholderTextColor="gray"
+          maxLength={1000}
+          value={text}
+          onChangeText={setText}
+        />
+        <ButtonMy
+          textButton="Send"
+          loading={sending}
+          disabled={!text.trim()}
+          onPress={send}
+        />
       </View>
     </KeyboardAvoidingView>
   );
-};
-
-export default ChatScreen;
+}

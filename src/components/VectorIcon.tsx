@@ -12,7 +12,7 @@ import EvilIcons from 'react-native-vector-icons/EvilIcons';
 import Feather from 'react-native-vector-icons/Feather';
 
 // Define a type for the supported icon sets
-type IconSet =
+export type IconSet =
   | 'MaterialIcons'
   | 'FontAwesome'
   | 'Ionicons'

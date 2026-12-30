@@ -1,98 +1,72 @@
-import {createSlice} from '@reduxjs/toolkit';
+import {createSlice, isAnyOf, PayloadAction} from '@reduxjs/toolkit';
+import {Tokens} from '../../services/api';
 import {
   loginUser,
   registerUser,
 } from '../../services/operations/authOperations';
 import {editUser} from '../../services/operations/userOperation';
-import {showToast} from '../../utils/utilityFunctions';
-import {fetchOrders} from '../../services/operations/dishOperations';
-const initialState = {
+import {Customer} from '../../utils/types';
+
+type CustomerState = {
+  isLogin: boolean;
+  userData: Customer | null;
+  token?: string;
+  refreshToken?: string;
+  isDarkMode: boolean;
+  hasSeenOnboarding: boolean;
+};
+
+const initialState: CustomerState = {
   isLogin: false,
-  userData: {},
-  token: '',
-  deliveryAddress: '',
-  status: '',
-  error: '',
+  userData: null,
   isDarkMode: false,
   hasSeenOnboarding: false,
 };
+
+const signedOut = ({
+  isDarkMode,
+  hasSeenOnboarding,
+}: CustomerState): CustomerState => ({
+  ...initialState,
+  isDarkMode,
+  hasSeenOnboarding,
+});
 
 const customerSlice = createSlice({
   name: 'customerSlice',
   initialState,
   reducers: {
-    setLogin(state, action) {
-      state.isLogin = action.payload;
+    setTokens(state, {payload}: PayloadAction<Tokens>) {
+      if (state.isLogin) {
+        state.token = payload.token;
+        state.refreshToken = payload.refreshToken;
+      }
     },
-    setUserData(state, action) {
-      state.userData = action.payload;
+    setIsDarkMode(state, {payload}: PayloadAction<boolean>) {
+      state.isDarkMode = payload;
     },
-    setDeliveryAdd(state, action) {
-      state.deliveryAddress = action.payload;
+    setOnBoardingStatus(state, {payload}: PayloadAction<boolean>) {
+      state.hasSeenOnboarding = payload;
     },
-    setIsDarkMode(state) {
-      state.isDarkMode = !state.isDarkMode;
-    },
-    logout(state) {
-      return {...initialState};
-    },
-    setOnBoardingStatus(state, action) {
-      state.hasSeenOnboarding = action.payload;
-    },
+    logout: signedOut,
   },
   extraReducers(builder) {
     builder
-      .addCase(registerUser.pending, state => {
-        state.status = 'loading';
+      .addCase(editUser.fulfilled, (state, {payload}) => {
+        state.userData = payload.data;
       })
-      .addCase(registerUser.fulfilled, (state, action) => {
-        state.status = 'succeeded';
-        showToast('success', action.payload.message);
-        state.userData = action.payload.customer;
-        state.token = action.payload.customer.token;
-        state.isLogin = true;
-      })
-      .addCase(registerUser.rejected, (state, action) => {
-        // state.status = 'failed';
-        showToast('error', action.payload.error);
-        state.error = action.payload.error;
-      })
-      .addCase(loginUser.pending, state => {
-        state.status = 'loading';
-      })
-      .addCase(loginUser.fulfilled, (state, action) => {
-        state.status = 'succeeded';
-        state.userData = action.payload.customer;
-        state.token = action.payload.customer.token;
-        state.isLogin = true;
-        showToast('success', action.payload.message);
-      })
-      .addCase(loginUser.rejected, (state, action) => {
-        showToast('error', action.payload.error);
-        state.error = action.payload.error;
-      })
-      .addCase(editUser.pending, state => {
-        state.status = 'loading';
-      })
-      .addCase(editUser.fulfilled, (state, action) => {
-        state.status = 'succeeded';
-        state.userData = {...state.userData, ...action.payload.data};
-        showToast('success', action.payload.message);
-      })
-      .addCase(editUser.rejected, (state, action) => {
-        state.status = 'failed';
-        state.error = action.payload;
-        showToast('error', action.payload.error);
-      });
+      .addMatcher(
+        isAnyOf(loginUser.fulfilled, registerUser.fulfilled),
+        (state, {payload}) => {
+          state.isLogin = true;
+          state.userData = payload.customer;
+          state.token = payload.token;
+          state.refreshToken = payload.refreshToken;
+        },
+      );
   },
 });
 
-export const {
-  setLogin,
-  setUserData,
-  setDeliveryAdd,
-  logout,
-  setIsDarkMode,
-  setOnBoardingStatus,
-} = customerSlice.actions;
+export const {setTokens, setIsDarkMode, setOnBoardingStatus, logout} =
+  customerSlice.actions;
 export default customerSlice.reducer;

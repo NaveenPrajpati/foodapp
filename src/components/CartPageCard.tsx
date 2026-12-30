@@ -1,73 +1,51 @@
 import React from 'react';
-import {View, Text, Image, TouchableOpacity} from 'react-native';
-import {useDispatch} from 'react-redux';
-import VectorIcon from '../components/VectorIcon';
-import {removeDish, updateDish} from '../redux/slices/cartSlice';
-// import {removeDish, updateQuantity} from '../redux/slices/cartSlice';
+import {Image, TouchableOpacity, View} from 'react-native';
+import {changeQuantity, removeDish} from '../redux/slices/cartSlice';
+import {useAppDispatch} from '../redux/store';
+import {optionPrice} from '../utils/pricing';
+import {CartItem} from '../utils/types';
+import AppText from './AppText';
+import Card from './Card';
+import QuantityPicker from './QuantityPicker';
+import VectorIcon from './VectorIcon';
 
-const CardPageCard = ({item, index}) => {
-  const dispatch = useDispatch();
+type CartPageCardProps = {item: CartItem; index: number};
 
-  const handleQuantityChange = increment => {
-    const newQuantity = item.quantity + increment;
-    if (newQuantity > 0) {
-      dispatch(
-        updateDish({
-          index,
-          dish: {
-            product: item.product,
-            quantity: newQuantity,
-            option: item.option,
-          },
-        }),
-      );
-    }
-  };
+export default function CartPageCard({item, index}: CartPageCardProps) {
+  const dispatch = useAppDispatch();
+  const {product, option, quantity} = item;
 
   return (
-    <View
-      className="flex-row gap-1 p-2 m-2 h-24 rounded-2xl bg-slate-50"
-      style={{elevation: 1}}>
-      <Image
-        source={{uri: item?.product?.imagePath}}
-        className="w-20 h-full rounded-xl"></Image>
-      <View className=" justify-between  flex-1 h-full ">
-        <View className="flex-row justify-between item-center">
-          <Text className="text-black font-semibold text-lg">
-            {item.product.name}
-          </Text>
-          <TouchableOpacity
-            className=" font-normal"
-            onPress={() => {
-              dispatch(removeDish(index));
-            }}>
-            <VectorIcon iconName="close" size={18} color={'black'} />
-          </TouchableOpacity>
-        </View>
-        <View className="flex-row justify-between items-center p-1">
-          <Text className="text-black font-semibold text-lg">
-            {item.product.availableOptions[item.option].name} ₹
-            {item.product.availableOptions[item.option].price}
-          </Text>
-          <View className="flex-row rounded-lg items-center">
+    <Card className="m-2">
+      <View className="flex-row">
+        <Image
+          source={{uri: product.imagePath}}
+          className="h-20 w-20 rounded-xl"
+        />
+        <View className="ml-3 flex-1 justify-between">
+          <View className="flex-row justify-between">
+            <AppText className="flex-1 text-lg font-semibold" numberOfLines={1}>
+              {product.name}
+            </AppText>
             <TouchableOpacity
-              className="bg-black h-5 w-5 rounded-full justify-center items-center"
-              onPress={() => handleQuantityChange(-1)}>
-              <VectorIcon iconName="minus" color="white" size={10} />
+              accessibilityLabel={`Remove ${product.name}`}
+              hitSlop={8}
+              onPress={() => dispatch(removeDish(index))}>
+              <VectorIcon iconName="close" size={18} color="gray" />
             </TouchableOpacity>
-            <Text className=" text-xl font-bold text-center text-black mx-2">
-              {item.quantity}
-            </Text>
-            <TouchableOpacity
-              className="bg-black h-5 w-5 rounded-full justify-center items-center"
-              onPress={() => handleQuantityChange(1)}>
-              <VectorIcon iconName="plus" color="white" size={10} />
-            </TouchableOpacity>
+          </View>
+          <View className="flex-row items-center justify-between">
+            <AppText className="font-semibold">
+              {product.availableOptions[option]?.name} ₹
+              {optionPrice(product, option)}
+            </AppText>
+            <QuantityPicker
+              value={quantity}
+              onChange={by => dispatch(changeQuantity({index, by}))}
+            />
           </View>
         </View>
       </View>
-    </View>
+    </Card>
   );
-};
-
-export default CardPageCard;
+}

@@ -1,0 +1,72 @@
+import {useCallback} from 'react';
+import {isChatOpen} from '../navigationRef';
+import {setKitchenStatus} from '../redux/slices/dashboardSlice';
+import {messageReceived} from '../redux/slices/orderSlice';
+import {useAppDispatch, useAppSelector} from '../redux/store';
+import {fetchOrder} from '../services/operations/orderOperations';
+import {useSocketConnection, useSocketEvent} from '../services/socket';
+import {orderStatusLabel} from '../utils/constants';
+import {Kitchen, OrderStatus} from '../utils/types';
+import {onDisplayNotification} from '../utils/utilityFunctions';
+
+type StatusEvent = {orderId: string; orderNumber: number; status: OrderStatus};
+type MessageEvent = {orderId: string; message: string};
+type DishEvent = {dishName: string; kitchenname: string};
+type KitchenEvent = {kitchen: string; status: Kitchen['status']};
+
+/** Applies live events from the server for as long as the app is open. */
+export const useRealtimeUpdates = () => {
+  const dispatch = useAppDispatch();
+  const token = useAppSelector(state => state.userReducer.token);
+  useSocketConnection(token);
+
+  useSocketEvent(
+    'updatedOrderStatus',
+    useCallback(
+      ({orderId, orderNumber, status}: StatusEvent) => {
+        dispatch(fetchOrder(orderId));
+        onDisplayNotification(
+          `Order #${orderNumber}`,
+          orderStatusLabel[status] ?? status,
+        );
+      },
+      [dispatch],
+    ),
+  );
+
+  useSocketEvent(
+    'receiveMessage',
+    useCallback(
+      (event: MessageEvent) => {
+        dispatch(messageReceived(event));
+        if (!isChatOpen(event.orderId)) {
+          const separator = event.message.indexOf(':');
+          onDisplayNotification(
+            event.message.startsWith('kitchen')
+              ? 'Message from the kitchen'
+              : 'Message from your delivery agent',
+            event.message.slice(separator + 1),
+          );
+        }
+      },
+      [dispatch],
+    ),
+  );
+
+  useSocketEvent(
+    'newDishAdded',
+    useCallback(({dishName, kitchenname}: DishEvent) => {
+      onDisplayNotification(dishName, `New at ${kitchenname}`);
+    }, []),
+  );
+
+  useSocketEvent(
+    'kitchenStatus',
+    useCallback(
+      (event: KitchenEvent) => {
+        dispatch(setKitchenStatus(event));
+      },
+      [dispatch],
+    ),
+  );
+};

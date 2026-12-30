@@ -1,38 +1,32 @@
-import {createAsyncThunk} from '@reduxjs/toolkit';
-import {BaseUrl} from '../endPoints';
-import axios from 'axios';
+import {ACCOUNT_ROLE} from '../../config';
+import {Customer} from '../../utils/types';
+import {api, apiThunk} from '../api';
 
-export const loginUser = createAsyncThunk(
-  'auth/loginUser',
-  async (data, {rejectWithValue}) => {
-    try {
-      const response = await axios.post(BaseUrl + '/auth/loginCustomer', data, {
-        headers: {
-          'Content-Type': 'application/json',
-        },
-      });
-      return response.data;
-    } catch (error) {
-      return rejectWithValue(error.response.data);
-    }
-  },
+type AuthResult = {
+  message: string;
+  token: string;
+  refreshToken: string;
+  customer: Customer;
+};
+
+export const loginUser = apiThunk<
+  AuthResult,
+  {phone: string; password: string}
+>('auth/loginUser', data => api.post('/auth/loginCustomer', data));
+
+export const registerUser = apiThunk<
+  AuthResult,
+  {name: string; phone: string; email: string; password: string}
+>('auth/registerUser', data => api.post('/auth/registerCustomer', data));
+
+export const requestPasswordReset = apiThunk<{message: string}, string>(
+  'auth/forgotPassword',
+  phone => api.post('/auth/forgotPassword', {role: ACCOUNT_ROLE, phone}),
 );
-export const registerUser = createAsyncThunk(
-  'auth/registerUser',
-  async (data, {rejectWithValue}) => {
-    try {
-      const response = await axios.post(
-        BaseUrl + '/auth/registerCustomer',
-        data,
-        {
-          headers: {
-            'Content-Type': 'application/json',
-          },
-        },
-      );
-      return response.data;
-    } catch (error) {
-      return rejectWithValue(error.response.data);
-    }
-  },
+
+export const resetPassword = apiThunk<
+  {message: string},
+  {phone: string; otp: string; password: string}
+>('auth/resetPassword', data =>
+  api.post('/auth/resetPassword', {role: ACCOUNT_ROLE, ...data}),
 );

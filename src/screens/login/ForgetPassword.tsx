@@ -1,115 +1,107 @@
-import {View, Text, TouchableOpacity, ScrollView, Keyboard} from 'react-native';
 import React, {useState} from 'react';
-import {useDispatch} from 'react-redux';
-import InputTag from '../../components/elements/InputTag';
+import {Text, TouchableOpacity} from 'react-native';
 import {useNavigation} from '@react-navigation/native';
 import {Formik} from 'formik';
-import * as Yup from 'yup';
-import {showToast} from '../../utils/utilityFunctions';
-import {OTPSchema} from './validation';
+import AuthLayout from '../../components/AuthLayout';
+import ButtonMy from '../../components/elements/ButtonMy';
+import FormField from '../../components/FormField';
+import {useAppDispatch} from '../../redux/store';
+import {
+  requestPasswordReset,
+  resetPassword,
+} from '../../services/operations/authOperations';
+import {
+  ForgotPasswordSchema,
+  ResetPasswordSchema,
+} from '../../utils/validation';
 
-interface FormValueTypes {
-  otp: string;
-}
-
-const OTPInput: React.FC = () => {
-  const [otp, setOtp] = useState('');
+export default function ForgetPassword() {
+  // Set once a code has been requested, which shows the second step.
+  const [phone, setPhone] = useState('');
   const navigation = useNavigation();
-  const dispatch = useDispatch();
+  const dispatch = useAppDispatch();
 
-  const handleOTPVerify = (values: FormValueTypes) => {
-    Keyboard.dismiss();
-    // dispatch(verifyOTP(values.otp));
-  };
+  if (!phone) {
+    return (
+      <AuthLayout
+        title="Forgot password"
+        subtitle="We will send a code to your phone">
+        <Formik
+          key="phone"
+          initialValues={{phone: ''}}
+          validationSchema={ForgotPasswordSchema}
+          onSubmit={async values => {
+            const result = await dispatch(requestPasswordReset(values.phone));
+            if (requestPasswordReset.fulfilled.match(result)) {
+              setPhone(values.phone);
+            }
+          }}>
+          {({submitForm, isSubmitting}) => (
+            <>
+              <FormField
+                name="phone"
+                iconName="phone"
+                inputMode="numeric"
+                maxLength={10}
+                placeholder="Phone"
+              />
+              <ButtonMy
+                textButton="Send code"
+                loading={isSubmitting}
+                onPress={submitForm}
+              />
+            </>
+          )}
+        </Formik>
+      </AuthLayout>
+    );
+  }
 
   return (
-    <ScrollView style={{flex: 1, backgroundColor: 'white'}}>
+    <AuthLayout
+      title="New password"
+      subtitle={`Enter the code sent to ${phone}`}>
       <Formik
-        initialValues={{otp: ''}}
-        validationSchema={OTPSchema}
-        onSubmit={handleOTPVerify}>
-        {({
-          handleChange,
-          handleBlur,
-          handleSubmit,
-          values,
-          errors,
-          touched,
-        }) => (
-          <View
-            style={{
-              borderRadius: 15,
-              padding: 20,
-              flex: 1,
-              backgroundColor: 'white',
-              alignItems: 'center',
-            }}>
-            <View>
-              <Text
-                style={{
-                  fontSize: 18,
-                  color: 'black',
-                  fontWeight: 'bold',
-                  marginBottom: 5,
-                }}>
-                OTP Verification
-              </Text>
-              <Text style={{color: 'black'}}>
-                Please enter the OTP sent to your phone
-              </Text>
-            </View>
-
-            <InputTag
+        key="code"
+        initialValues={{otp: '', password: ''}}
+        validationSchema={ResetPasswordSchema}
+        onSubmit={async values => {
+          const result = await dispatch(resetPassword({phone, ...values}));
+          if (resetPassword.fulfilled.match(result)) {
+            navigation.navigate('Login');
+          }
+        }}>
+        {({submitForm, isSubmitting}) => (
+          <>
+            <FormField
+              name="otp"
+              iconName="key"
               inputMode="numeric"
-              placeholder="Enter OTP"
-              onChangeText={handleChange('otp')}
-              onBlur={handleBlur('otp')}
-              value={values.otp}
+              maxLength={6}
+              placeholder="6 digit code"
             />
-            {touched.otp && errors.otp && (
-              <Text style={{color: 'red'}}>{errors.otp}</Text>
-            )}
-
-            <TouchableOpacity
-              onPress={handleSubmit as any}
-              style={{
-                backgroundColor: 'black',
-                marginTop: 20,
-                padding: 10,
-                borderRadius: 30,
-                width: '60%',
-              }}>
-              <Text
-                style={{
-                  color: 'white',
-                  fontSize: 18,
-                  fontWeight: 'bold',
-                  textAlign: 'center',
-                }}>
-                Verify OTP
-              </Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              onPress={() => {
-                showToast(
-                  'info',
-                  'OTP Resent',
-                  'A new OTP has been sent to your phone',
-                );
-                // Add logic to resend OTP here
-              }}
-              style={{marginTop: 20, padding: 10, borderRadius: 30}}>
-              <Text
-                style={{color: '#1E90FF', fontSize: 16, textAlign: 'center'}}>
-                Resend OTP
-              </Text>
-            </TouchableOpacity>
-          </View>
+            <FormField
+              name="password"
+              iconName="lock"
+              placeholder="New password"
+              secureTextEntry
+            />
+            <ButtonMy
+              textButton="Change password"
+              loading={isSubmitting}
+              onPress={submitForm}
+            />
+          </>
         )}
       </Formik>
-    </ScrollView>
+      <TouchableOpacity
+        className="mt-5"
+        onPress={() => dispatch(requestPasswordReset(phone))}>
+        <Text className="text-blue-600">Send a new code</Text>
+      </TouchableOpacity>
+      <TouchableOpacity className="mt-5" onPress={() => setPhone('')}>
+        <Text className="text-blue-600">Use another phone number</Text>
+      </TouchableOpacity>
+    </AuthLayout>
   );
-};
-
-export default OTPInput;
+}
