@@ -11,7 +11,8 @@ import {
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {setDish} from '../../redux/slices/cartSlice';
 import {useAppDispatch, useAppSelector} from '../../redux/store';
-import {optionPrice} from '../../utils/pricing';
+import {itemKey} from '../../utils/menu';
+import {itemPrice, optionPrice} from '../../utils/pricing';
 import {showToast} from '../../utils/toast';
 import {Dish} from '../../utils/types';
 import AppText from '../AppText';
@@ -26,21 +27,32 @@ export default function SelectDishModal({item, onClose}: SelectDishModalProps) {
   const {dishes} = useAppSelector(state => state.cartReducer);
   const dispatch = useAppDispatch();
   const {top, bottom} = useSafeAreaInsets();
-  const inCart = (option: number) =>
-    dishes.find(it => it.product._id === item._id && it.option === option);
-
-  const [option, setOption] = useState(
-    () => dishes.find(it => it.product._id === item._id)?.option ?? 0,
+  const [first] = useState(() =>
+    dishes.find(it => it.product._id === item._id),
   );
-  const [quantity, setQuantity] = useState(inCart(option)?.quantity ?? 1);
+  const [option, setOption] = useState(first?.option ?? 0);
+  const [extras, setExtras] = useState(first?.extras ?? []);
+  const [quantity, setQuantity] = useState(first?.quantity ?? 1);
+
+  const choice = {product: item, option, extras};
+  const findInCart = (wanted: typeof choice) =>
+    dishes.find(it => itemKey(it) === itemKey(wanted));
 
   const chooseOption = (index: number) => {
     setOption(index);
-    setQuantity(inCart(index)?.quantity ?? 1);
+    setQuantity(findInCart({...choice, option: index})?.quantity ?? 1);
+  };
+
+  const toggleExtra = (name: string) => {
+    const names = extras.includes(name)
+      ? extras.filter(it => it !== name)
+      : [...extras, name];
+    setExtras(names);
+    setQuantity(findInCart({...choice, extras: names})?.quantity ?? quantity);
   };
 
   const save = () => {
-    dispatch(setDish({product: item, quantity, option}));
+    dispatch(setDish({...choice, quantity}));
     showToast('info', 'Cart updated');
     onClose();
   };
@@ -90,6 +102,18 @@ export default function SelectDishModal({item, onClose}: SelectDishModalProps) {
                 onPress={() => chooseOption(index)}
               />
             ))}
+            {!!item.extras?.length && (
+              <AppText className="mt-3 text-lg font-medium">Add extras</AppText>
+            )}
+            {item.extras?.map(({name, price}) => (
+              <RadioRow
+                key={name}
+                multiple
+                label={price ? `${name}  +₹${price}` : name}
+                selected={extras.includes(name)}
+                onPress={() => toggleExtra(name)}
+              />
+            ))}
           </View>
         </ScrollView>
         <Pressable
@@ -104,10 +128,10 @@ export default function SelectDishModal({item, onClose}: SelectDishModalProps) {
           className="flex-row items-center justify-between bg-black px-5 pt-1"
           style={{paddingBottom: bottom + 4}}>
           <Text className="text-xl font-semibold text-white">
-            ₹{optionPrice(item, option) * quantity}
+            ₹{itemPrice(choice) * quantity}
           </Text>
           <ButtonMy
-            textButton={inCart(option) ? 'Update cart' : 'Add to cart'}
+            textButton={findInCart(choice) ? 'Update cart' : 'Add to cart'}
             onPress={handleAdd}
           />
         </View>

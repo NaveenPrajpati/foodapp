@@ -162,7 +162,7 @@ export default function OrderCard({
                   source={{uri: item.dishId?.imagePath}}
                   className="h-12 w-12 rounded-lg bg-gray-200"
                 />
-                <View className="ml-2">
+                <View className="ml-2 flex-1">
                   <AppText className="font-semibold">
                     {item.name ?? item.dishId?.name ?? 'Removed dish'}
                   </AppText>
@@ -170,6 +170,11 @@ export default function OrderCard({
                     {item.optionName ?? option?.name} ₹
                     {item.price ?? option?.price} x {item.quantity}
                   </AppText>
+                  {!!item.extras?.length && (
+                    <AppText>
+                      With {item.extras.map(({name}) => name).join(', ')}
+                    </AppText>
+                  )}
                 </View>
               </View>
             );

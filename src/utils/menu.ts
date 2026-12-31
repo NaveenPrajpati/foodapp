@@ -35,16 +35,27 @@ export const searchKitchens = (kitchens: Kitchen[], filter: DishFilter) => {
   };
 };
 
+/** The same dish with other extras is a separate line in the cart. */
+export const itemKey = ({
+  product,
+  option,
+  extras = [],
+}: Omit<CartItem, 'quantity'>) =>
+  JSON.stringify([product._id, option, [...extras].sort()]);
+
 /** What is still on the menu from an old order, ready to go in the cart. */
 export const reorderItems = (order: Order, kitchens: Kitchen[]): CartItem[] => {
   const kitchen = kitchens.find(it => it._id === order.kitchen?._id);
-  return order.dishes.flatMap(({dishId, option, quantity}) => {
+  return order.dishes.flatMap(({dishId, option, quantity, extras = []}) => {
     const product = kitchen?.menuItems.find(it => it._id === dishId?._id);
     if (!product) {
       return [];
     }
     const {availableOptions} = product;
     const stillSold = !availableOptions.length || availableOptions[option];
-    return stillSold ? [{product, option, quantity}] : [];
+    const names = extras
+      .map(({name}) => name)
+      .filter(name => product.extras?.some(it => it.name === name));
+    return stillSold ? [{product, option, quantity, extras: names}] : [];
   });
 };

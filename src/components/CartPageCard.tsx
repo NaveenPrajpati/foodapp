@@ -2,7 +2,7 @@ import React from 'react';
 import {Image, TouchableOpacity, View} from 'react-native';
 import {changeQuantity, removeDish} from '../redux/slices/cartSlice';
 import {useAppDispatch} from '../redux/store';
-import {optionPrice} from '../utils/pricing';
+import {itemPrice} from '../utils/pricing';
 import {CartItem} from '../utils/types';
 import AppText from './AppText';
 import Card from './Card';
@@ -13,7 +13,7 @@ type CartPageCardProps = {item: CartItem; index: number};
 
 export default function CartPageCard({item, index}: CartPageCardProps) {
   const dispatch = useAppDispatch();
-  const {product, option, quantity} = item;
+  const {product, option, quantity, extras} = item;
 
   return (
     <Card className="m-2">
@@ -34,10 +34,10 @@ export default function CartPageCard({item, index}: CartPageCardProps) {
               <VectorIcon iconName="close" size={18} color="gray" />
             </TouchableOpacity>
           </View>
+          {!!extras?.length && <AppText>With {extras.join(', ')}</AppText>}
           <View className="flex-row items-center justify-between">
             <AppText className="font-semibold">
-              {product.availableOptions[option]?.name} ₹
-              {optionPrice(product, option)}
+              {product.availableOptions[option]?.name} ₹{itemPrice(item)}
             </AppText>
             <QuantityPicker
               value={quantity}

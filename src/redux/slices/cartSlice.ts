@@ -1,5 +1,6 @@
 import {createSlice, PayloadAction} from '@reduxjs/toolkit';
 import {fetchKitchens} from '../../services/operations/dishOperations';
+import {itemKey} from '../../utils/menu';
 import {CartItem} from '../../utils/types';
 import {logout} from './customerSlice';
 
@@ -10,16 +11,16 @@ const cartSlice = createSlice({
   initialState,
   reducers: {
     /**
-     * Sets the quantity of a dish and option. An order goes to one kitchen, so
+     * Sets the quantity of a dish with its size and extras. An order goes to one kitchen, so
      * a dish from another kitchen starts a new cart.
      */
     setDish(state, {payload}: PayloadAction<CartItem>) {
-      const {product, option} = payload;
+      const {product} = payload;
       state.dishes = state.dishes.filter(
         item => item.product.kitchen === product.kitchen,
       );
       const index = state.dishes.findIndex(
-        item => item.product._id === product._id && item.option === option,
+        item => itemKey(item) === itemKey(payload),
       );
       if (index === -1) {
         state.dishes.push(payload);

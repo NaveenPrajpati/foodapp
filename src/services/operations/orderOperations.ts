@@ -9,10 +9,11 @@ import {
 import {api, apiThunk} from '../api';
 
 export const orderItems = (dishes: CartItem[]) =>
-  dishes.map(({product, quantity, option}) => ({
+  dishes.map(({product, quantity, option, extras}) => ({
     dishId: product._id,
     quantity,
     option,
+    extras,
   }));
 
 export const fetchQuote = (

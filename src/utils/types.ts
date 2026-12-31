@@ -36,6 +36,7 @@ export interface Dish {
   kitchen: string;
   ratings?: {average?: number; totalReviews?: number};
   availableOptions: DishOption[];
+  extras?: DishOption[]; // what can be added, such as extra cheese
 }
 
 export interface Kitchen {
@@ -65,6 +66,7 @@ export interface CartItem {
   product: Dish;
   quantity: number;
   option: number;
+  extras?: string[]; // names
 }
 
 export type OrderStatus =
@@ -105,7 +107,8 @@ export interface OrderedDish {
   // Missing on orders placed before the server saved them.
   name?: string;
   optionName?: string;
-  price?: number;
+  price?: number; // with the extras
+  extras?: DishOption[];
 }
 
 export interface Order {

@@ -33,17 +33,26 @@ test('dates include the day only when it is not today', () => {
 });
 
 test('ordering again keeps only what is still on the menu', () => {
-  const soup = {_id: 'd1', availableOptions: [{name: 'full', price: 10}]};
+  const soup = {
+    _id: 'd1',
+    availableOptions: [{name: 'full', price: 10}],
+    extras: [{name: 'Bread', price: 5}],
+  };
   const kitchens: any = [{_id: 'k1', menuItems: [soup]}];
   const order: any = {
     kitchen: {_id: 'k1'},
     dishes: [
-      {dishId: {_id: 'd1'}, option: 0, quantity: 2},
+      {
+        dishId: {_id: 'd1'},
+        option: 0,
+        quantity: 2,
+        extras: [{name: 'Bread'}, {name: 'Butter'}],
+      },
       {dishId: {_id: 'd1'}, option: 4, quantity: 1},
       {dishId: null, option: 0, quantity: 1},
     ],
   };
   expect(reorderItems(order, kitchens)).toEqual([
-    {product: soup, option: 0, quantity: 2},
+    {product: soup, option: 0, quantity: 2, extras: ['Bread']},
   ]);
 });

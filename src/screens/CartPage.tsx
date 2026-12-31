@@ -7,6 +7,7 @@ import Message from '../components/Message';
 import PriceSummery from '../components/PriceSummery';
 import {useQuote} from '../hooks/useQuote';
 import {useAppSelector} from '../redux/store';
+import {itemKey} from '../utils/menu';
 
 export default function CartPage() {
   const {dishes} = useAppSelector(state => state.cartReducer);
@@ -20,7 +21,7 @@ export default function CartPage() {
     <View className="flex-1 bg-white p-3 dark:bg-neutral-900">
       <FlatList
         data={dishes}
-        keyExtractor={item => `${item.product._id}-${item.option}`}
+        keyExtractor={itemKey}
         renderItem={({item, index}) => (
           <CartPageCard item={item} index={index} />
         )}

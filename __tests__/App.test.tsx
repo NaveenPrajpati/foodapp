@@ -39,7 +39,14 @@ const kitchens = [
     ratings: {average: 4.25, totalReviews: 8},
     menuItems: [
       dish('d1', 'Dal', 'k1'),
-      dish('d2', 'Chicken Curry', 'k1', {isVeg: false, tags: []}),
+      dish('d2', 'Chicken Curry', 'k1', {
+        isVeg: false,
+        tags: [],
+        extras: [
+          {name: 'Raita', price: 30},
+          {name: 'Less oil', price: 0},
+        ],
+      }),
     ],
   },
   {
@@ -309,6 +316,30 @@ test('a coupon lowers the price, and a wrong one is explained', async () => {
     couponCode: 'TASTY',
     totalPrice: 342,
   });
+});
+
+test('a dish with other extras is a separate line in the cart', async () => {
+  await logIn();
+  await fireEvent.press(screen.getByLabelText('Home Kitchen page'));
+  const openCurry = async () =>
+    fireEvent.press((await screen.findAllByText('Chicken Curry'))[0]);
+  await openCurry();
+  await fireEvent.press(await screen.findByText('Add to cart'));
+  await openCurry();
+  await screen.findByText('Update cart');
+  await fireEvent.press(screen.getByLabelText('One more'));
+  await fireEvent.press(screen.getByText('Raita  +₹30'));
+  await fireEvent.press(screen.getByText('Less oil'));
+  screen.getByText('₹240'); // 2 x (100 less 10% + 30)
+  await fireEvent.press(screen.getByText('Add to cart'));
+  expect(
+    store
+      .getState()
+      .cartReducer.dishes.map(({quantity, extras}) => ({quantity, extras})),
+  ).toEqual([
+    {quantity: 1, extras: []},
+    {quantity: 2, extras: ['Raita', 'Less oil']},
+  ]);
 });
 
 test('food and delivery are rated apart', async () => {

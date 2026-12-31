@@ -10,9 +10,12 @@ export const optionPrice = (dish: Dish, option: number) =>
     dish.discount,
   );
 
-export const itemsTotal = (items: CartItem[]) =>
-  items.reduce(
-    (total, {product, option, quantity}) =>
-      total + optionPrice(product, option) * quantity,
-    0,
-  );
+/** One portion with its extras, which the discount of the dish does not lower. */
+export const itemPrice = ({
+  product,
+  option,
+  extras = [],
+}: Omit<CartItem, 'quantity'>) =>
+  (product.extras ?? [])
+    .filter(({name}) => extras.includes(name))
+    .reduce((total, {price}) => total + price, optionPrice(product, option));
