@@ -5,6 +5,7 @@ import AppText from '../components/AppText';
 import Chip from '../components/Chip';
 import Container from '../components/Container';
 import DishCard from '../components/DishCard';
+import FavouriteButton from '../components/FavouriteButton';
 import {deliveryText, openText} from '../components/KitchenCard';
 import Message from '../components/Message';
 import SelectDishModal from '../components/modals/SelectDishModal';
@@ -12,7 +13,7 @@ import Reviews from '../components/Reviews';
 import Stars from '../components/Stars';
 import {StackParams} from '../navigation';
 import {useAppSelector} from '../redux/store';
-import {filterDishes} from '../utils/menu';
+import {filterDishes, takesOrders} from '../utils/menu';
 import {Dish} from '../utils/types';
 import {formatTime} from '../utils/utilityFunctions';
 
@@ -53,6 +54,7 @@ export default function KitchenPage({route}: KitchenPageProps) {
             {kitchen.kitchenname}
           </AppText>
           <Stars ratings={kitchen.ratings} />
+          <FavouriteButton kitchen={kitchen} />
         </View>
         <Text
           className={`font-semibold ${
@@ -104,7 +106,8 @@ export default function KitchenPage({route}: KitchenPageProps) {
                 <DishCard
                   key={dish._id}
                   dish={dish}
-                  disabled={!isOpen}
+                  isOpen={isOpen}
+                  disabled={!takesOrders(kitchen)}
                   onPress={() => setSelected(dish)}
                   className="w-1/2 p-1"
                 />

@@ -5,6 +5,7 @@ import {Kitchen} from '../utils/types';
 import {formatTime} from '../utils/utilityFunctions';
 import AppText from './AppText';
 import Card from './Card';
+import FavouriteButton from './FavouriteButton';
 import Stars from './Stars';
 
 /** "6.3 km away · ₹70 delivery", when the server knows the address. */
@@ -13,22 +14,25 @@ export const deliveryText = ({distanceKm, deliveryFee}: Kitchen) =>
     ? undefined
     : `${distanceKm} km away · ₹${deliveryFee} delivery`;
 
-export const openText = ({status, openingTime}: Kitchen) => {
+export const openText = ({status, openingTime, takesLaterOrders}: Kitchen) => {
   if (status === 'open') {
     return 'Open';
   }
-  return openingTime ? `Closed, opens at ${formatTime(openingTime)}` : 'Closed';
+  const text = openingTime
+    ? `Closed, opens at ${formatTime(openingTime)}`
+    : 'Closed';
+  return takesLaterOrders ? `${text}. You can order for later.` : text;
 };
 
 export default function KitchenCard({kitchen}: {kitchen: Kitchen}) {
   const navigation = useNavigation();
   const isOpen = kitchen.status === 'open';
   return (
-    <Card className="m-1">
+    <Card className="m-1 flex-row items-center">
       <TouchableOpacity
         accessibilityRole="button"
         accessibilityLabel={`${kitchen.kitchenname} page`}
-        className="flex-row items-center"
+        className="flex-1 flex-row items-center"
         onPress={() =>
           navigation.navigate('KitchenPage', {kitchenId: kitchen._id})
         }>
@@ -53,6 +57,7 @@ export default function KitchenCard({kitchen}: {kitchen: Kitchen}) {
           {deliveryText(kitchen) && <AppText>{deliveryText(kitchen)}</AppText>}
         </View>
       </TouchableOpacity>
+      <FavouriteButton kitchen={kitchen} />
     </Card>
   );
 }

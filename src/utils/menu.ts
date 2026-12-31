@@ -1,5 +1,9 @@
 import {CartItem, Dish, Kitchen, Order} from './types';
 
+/** Whether its dishes can be put in the cart, now or for a later time. */
+export const takesOrders = ({status, takesLaterOrders}: Kitchen) =>
+  status === 'open' || !!takesLaterOrders;
+
 type DishFilter = {search: string; category: string; vegOnly: boolean};
 
 export const filterDishes = (

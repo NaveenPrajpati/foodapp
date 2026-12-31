@@ -7,6 +7,10 @@ export const fetchReviews = (kitchenId: string, page: number) =>
     {params: {page}},
   );
 
+/** The times a customer can order for, as dates. */
+export const fetchOrderTimes = (kitchenId: string) =>
+  api.get<string[]>(`/customer/kitchens/${kitchenId}/times`);
+
 /** The kitchens that deliver to a point, or all of them without one. */
 export const fetchKitchens = apiThunk<
   Kitchen[],

@@ -36,6 +36,7 @@ const kitchens = [
     status: 'open',
     distanceKm: 6.3,
     deliveryFee: 70,
+    takesLaterOrders: true,
     ratings: {average: 4.25, totalReviews: 8},
     menuItems: [
       dish('d1', 'Dal', 'k1'),
@@ -106,6 +107,12 @@ const quoteFor = (body: string) => {
     ? {...quote, couponError: 'This coupon is not valid'}
     : quote;
 };
+const tomorrowAt = (hours: number, minutes = 0) => {
+  const date = new Date();
+  date.setDate(date.getDate() + 1);
+  date.setHours(hours, minutes, 0, 0);
+  return date.toISOString();
+};
 // Set to have the fake server return a delivered order.
 let isDelivered = false;
 const currentOrder = () =>
@@ -153,6 +160,17 @@ beforeAll(() => {
       [
         '/customer/coupons',
         [{code: 'TASTY', type: 'percent', value: 10, maxDiscount: 50}],
+      ],
+      [
+        '/customer/kitchens/k1/times',
+        [tomorrowAt(12), tomorrowAt(12, 30), tomorrowAt(19)],
+      ],
+      [
+        '/customer/update/c1',
+        {
+          message: 'Added to your favourites',
+          data: {...customer, favourites: ['k2']},
+        },
       ],
       [
         '/customer/placeOrder',
@@ -340,6 +358,41 @@ test('a dish with other extras is a separate line in the cart', async () => {
     {quantity: 1, extras: []},
     {quantity: 2, extras: ['Raita', 'Less oil']},
   ]);
+});
+
+test('an order can be placed for a later time', async () => {
+  await logIn();
+  await fireEvent.press(screen.getAllByText('Dal')[0]);
+  await fireEvent.press(await screen.findByText('Add to cart'));
+  await fireEvent.press(screen.getByLabelText('Cart, 1 items'));
+  await screen.findByText('₹374');
+  await fireEvent.press(screen.getByText('Checkout'));
+  await fireEvent.press(await screen.findByText('Choose a time'));
+  await screen.findByText('Tomorrow');
+  await fireEvent.press(screen.getByText('12:30 PM'));
+  await fireEvent.press(await screen.findByText('Place order  ₹374'));
+  await screen.findByText('Waiting for the kitchen');
+  const placed = requests.find(it => it.url === '/customer/placeOrder')!;
+  expect(JSON.parse(placed.data.get('orderData'))).toMatchObject({
+    scheduledFor: tomorrowAt(12, 30),
+  });
+  const quoted = requests.filter(it => it.url === '/customer/quote').at(-1)!;
+  expect(JSON.parse(quoted.data).scheduledFor).toBe(tomorrowAt(12, 30));
+});
+
+test('favourite kitchens come first', async () => {
+  await logIn();
+  expect(screen.queryByText('Your favourites')).toBeNull();
+  await fireEvent.press(
+    screen.getByLabelText('Add Night Kitchen to favourites'),
+  );
+  await screen.findByText('Your favourites');
+  screen.getByLabelText('Remove Night Kitchen from favourites');
+  expect(
+    screen.getAllByLabelText(/ page$/).map(it => it.props.accessibilityLabel),
+  ).toEqual(['Night Kitchen page', 'Home Kitchen page']);
+  const saved = requests.find(it => it.url === '/customer/update/c1')!;
+  expect(JSON.parse(saved.data)).toEqual({addFavourite: 'k2'});
 });
 
 test('food and delivery are rated apart', async () => {

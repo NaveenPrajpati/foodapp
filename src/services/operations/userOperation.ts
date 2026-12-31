@@ -4,7 +4,9 @@ import {api, apiThunk} from '../api';
 type CustomerChange =
   | {name: string; email?: string}
   | {addAddress: Omit<Address, '_id'>}
-  | {removeAddress: {_id: string}};
+  | {removeAddress: {_id: string}}
+  | {addFavourite: string}
+  | {removeFavourite: string};
 
 export const editUser = apiThunk<
   {message: string; data: Customer},

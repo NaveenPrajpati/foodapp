@@ -15,6 +15,7 @@ export interface Customer {
   phone: string;
   email?: string;
   address: Address[];
+  favourites?: string[]; // ids of kitchens
 }
 
 export interface DishOption {
@@ -46,6 +47,7 @@ export interface Kitchen {
   status: 'open' | 'close';
   openingTime?: string;
   closingTime?: string;
+  takesLaterOrders?: boolean; // customers can choose a time, also when closed
   menuItems: Dish[];
   // Only when the server was told where the customer is.
   distanceKm?: number;
@@ -116,6 +118,7 @@ export interface Order {
   orderNumber: number;
   status: OrderStatus;
   orderDate: string;
+  scheduledFor?: string; // without it, as soon as possible
   itemsPrice?: number;
   deliveryFee?: number;
   discount?: number;

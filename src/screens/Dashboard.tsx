@@ -19,8 +19,8 @@ import VectorIcon from '../components/VectorIcon';
 import {useDeliveryAddress} from '../hooks/useDeliveryAddress';
 import {useAppDispatch, useAppSelector} from '../redux/store';
 import {fetchKitchens} from '../services/operations/dishOperations';
-import {FoundDish, searchKitchens} from '../utils/menu';
-import {Dish} from '../utils/types';
+import {FoundDish, searchKitchens, takesOrders} from '../utils/menu';
+import {Dish, Kitchen} from '../utils/types';
 import {toCoordinates} from '../utils/utilityFunctions';
 
 // Enough to choose from, without drawing the menus of a whole city.
@@ -63,6 +63,15 @@ export default function Dashboard() {
     () => searchKitchens(allKitchens, {search, category, vegOnly}),
     [allKitchens, search, category, vegOnly],
   );
+  const favourites = useAppSelector(
+    state => state.userReducer.userData?.favourites,
+  );
+  const isFavourite = ({_id}: Kitchen) =>
+    !isFiltering && !!favourites?.includes(_id);
+  const kitchenLists = [
+    {title: 'Your favourites', list: kitchens.filter(isFavourite)},
+    {title: 'Kitchens', list: kitchens.filter(it => !isFavourite(it))},
+  ];
   const featured = dishes
     .filter(
       ({dish, kitchen}) =>
@@ -75,7 +84,8 @@ export default function Dashboard() {
       key={dish._id}
       dish={dish}
       kitchenname={kitchen.kitchenname}
-      disabled={kitchen.status !== 'open'}
+      isOpen={kitchen.status === 'open'}
+      disabled={!takesOrders(kitchen)}
       onPress={() => setSelectedItem(dish)}
       className={className}
     />
@@ -176,12 +186,19 @@ export default function Dashboard() {
                 </ScrollView>
               </>
             )}
-            {kitchens.length > 0 && (
-              <AppText className="mt-4 text-lg font-semibold">Kitchens</AppText>
+            {kitchenLists.map(
+              ({title, list}) =>
+                list.length > 0 && (
+                  <View key={title}>
+                    <AppText className="mt-4 text-lg font-semibold">
+                      {title}
+                    </AppText>
+                    {list.map(item => (
+                      <KitchenCard key={item._id} kitchen={item} />
+                    ))}
+                  </View>
+                ),
             )}
-            {kitchens.map(item => (
-              <KitchenCard key={item._id} kitchen={item} />
-            ))}
             {isFiltering && dishes.length > 0 && (
               <>
                 <AppText className="mt-4 text-lg font-semibold">Dishes</AppText>

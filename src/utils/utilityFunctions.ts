@@ -113,6 +113,22 @@ export const formatTime = (value: string | number | Date) => {
   }`;
 };
 
+const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+export const dayLabel = (value: string | number | Date) => {
+  const date = new Date(value);
+  const tomorrow = new Date();
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  switch (date.toDateString()) {
+    case new Date().toDateString():
+      return 'Today';
+    case tomorrow.toDateString():
+      return 'Tomorrow';
+    default:
+      return `${DAYS[date.getDay()]} ${date.getDate()}`;
+  }
+};
+
 /** Only the time for today, otherwise the date too. */
 export const formatDate = (value: string | number | Date) => {
   const date = new Date(value);

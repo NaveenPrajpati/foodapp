@@ -1,6 +1,6 @@
 import {useCallback, useEffect, useState} from 'react';
 import {errorMessage} from '../services/api';
-import {fetchQuote} from '../services/operations/orderOperations';
+import {fetchQuote, QuoteChoices} from '../services/operations/orderOperations';
 import {CartItem, PaymentMethod, Quote} from '../utils/types';
 import {useDeliveryAddress} from './useDeliveryAddress';
 
@@ -10,7 +10,7 @@ type QuoteState = {quote?: Quote; error?: string};
 export const useQuote = (
   dishes: CartItem[],
   paymentMethod: PaymentMethod,
-  couponCode?: string,
+  {couponCode, scheduledFor}: QuoteChoices = {},
 ) => {
   const [state, setState] = useState<QuoteState>({});
   const [attempt, setAttempt] = useState(0);
@@ -27,12 +27,10 @@ export const useQuote = (
     const timer = setTimeout(async () => {
       let result: QuoteState;
       try {
-        const {data} = await fetchQuote(
-          dishes,
-          paymentMethod,
-          addressIndex,
+        const {data} = await fetchQuote(dishes, paymentMethod, addressIndex, {
           couponCode,
-        );
+          scheduledFor,
+        });
         result = {quote: data};
       } catch (error) {
         result = {error: errorMessage(error)};
@@ -45,7 +43,7 @@ export const useQuote = (
       current = false;
       clearTimeout(timer);
     };
-  }, [dishes, paymentMethod, addressIndex, couponCode, attempt]);
+  }, [dishes, paymentMethod, addressIndex, couponCode, scheduledFor, attempt]);
 
   const retry = useCallback(() => setAttempt(value => value + 1), []);
   return {...state, retry};

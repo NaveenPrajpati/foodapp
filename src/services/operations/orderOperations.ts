@@ -16,17 +16,19 @@ export const orderItems = (dishes: CartItem[]) =>
     extras,
   }));
 
+export type QuoteChoices = {couponCode?: string; scheduledFor?: string};
+
 export const fetchQuote = (
   dishes: CartItem[],
   paymentMethod: PaymentMethod,
   shippingAddress?: number,
-  couponCode?: string,
+  choices?: QuoteChoices,
 ) =>
   api.post<Quote>('/customer/quote', {
     dishes: orderItems(dishes),
     paymentMethod,
     shippingAddress,
-    couponCode,
+    ...choices,
   });
 
 /** The coupons this customer can still use. */

@@ -136,6 +136,11 @@ export default function OrderCard({
         <Text className={`font-semibold ${statusColor(order.status)}`}>
           {orderStatusLabel[order.status]}
         </Text>
+        {order.scheduledFor && (
+          <AppText className="font-semibold">
+            For {formatDate(order.scheduledFor)}
+          </AppText>
+        )}
         {order.refund && <AppText>{refundText(order.refund)}</AppText>}
         <View className="flex-row items-center justify-between">
           <AppText>

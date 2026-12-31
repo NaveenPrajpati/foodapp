@@ -9,7 +9,8 @@ import Stars from './Stars';
 type DishCardProps = {
   dish: Dish;
   kitchenname?: string;
-  disabled: boolean;
+  isOpen: boolean;
+  disabled: boolean; // a closed kitchen can still take orders for later
   onPress: () => void;
   className: string;
 };
@@ -17,6 +18,7 @@ type DishCardProps = {
 export default function DishCard({
   dish,
   kitchenname,
+  isOpen,
   disabled,
   onPress,
   className,
@@ -36,7 +38,7 @@ export default function DishCard({
         {kitchenname && (
           <Text className="text-xs text-gray-500" numberOfLines={1}>
             {kitchenname}
-            {disabled && ' · Closed'}
+            {!isOpen && ' · Closed'}
           </Text>
         )}
         <View className="flex-row justify-between">

@@ -10,6 +10,7 @@ import ButtonMy from '../components/elements/ButtonMy';
 import RadioRow from '../components/elements/RadioRow';
 import Message from '../components/Message';
 import PriceSummery from '../components/PriceSummery';
+import TimePicker from '../components/TimePicker';
 import {useDeliveryAddress} from '../hooks/useDeliveryAddress';
 import {usePayOrder} from '../hooks/usePayOrder';
 import {useQuote} from '../hooks/useQuote';
@@ -34,12 +35,21 @@ export default function CheckoutPage() {
   const [receipt, setReceipt] = useState<Asset>();
   const [busy, setBusy] = useState(false);
 
-  const [couponCode, setCouponCode] = useState('');
-  const {quote, error, retry} = useQuote(
-    dishes,
-    payment.method,
-    couponCode || undefined,
+  const kitchenId = dishes[0]?.product.kitchen;
+  const kitchen = useAppSelector(state =>
+    state.dashboard.allKitchens.find(it => it._id === kitchenId),
   );
+  const [wantsLater, setWantsLater] = useState(
+    !!kitchen?.takesLaterOrders && kitchen.status !== 'open',
+  );
+  const [time, setTime] = useState<string>();
+  const scheduledFor = wantsLater ? time : undefined;
+
+  const [couponCode, setCouponCode] = useState('');
+  const {quote, error, retry} = useQuote(dishes, payment.method, {
+    couponCode: couponCode || undefined,
+    scheduledFor,
+  });
   const isPickup = payment.id === 'cop';
 
   const pickReceipt = async () => {
@@ -77,6 +87,7 @@ export default function CheckoutPage() {
         totalPrice: quote.totalPrice,
         couponCode: quote.couponCode, // missing when it does not work
         orderNotes: note.trim(),
+        scheduledFor,
       }),
     );
     if (payment.id === 'receipt' && receipt) {
@@ -129,6 +140,29 @@ export default function CheckoutPage() {
         </View>
       )}
 
+      {kitchen?.takesLaterOrders && (
+        <View className="mb-4">
+          <AppText className="text-lg font-semibold">When</AppText>
+          <RadioRow
+            label="As soon as possible"
+            selected={!wantsLater}
+            onPress={() => setWantsLater(false)}
+          />
+          <RadioRow
+            label="Choose a time"
+            selected={wantsLater}
+            onPress={() => setWantsLater(true)}
+          />
+          {wantsLater && (
+            <TimePicker
+              kitchenId={kitchen._id}
+              value={time}
+              onChange={setTime}
+            />
+          )}
+        </View>
+      )}
+
       <AppText className="text-lg font-semibold">Payment</AppText>
       {paymentOptions.map(item => (
         <RadioRow
@@ -178,7 +212,7 @@ export default function CheckoutPage() {
       <PriceSummery quote={quote} error={error} onRetry={retry} />
       <ButtonMy
         textButton={quote ? `Place order  ₹${quote.totalPrice}` : 'Place order'}
-        disabled={!quote}
+        disabled={!quote || (wantsLater && !time)}
         loading={busy}
         onPress={handleCheckout}
       />
