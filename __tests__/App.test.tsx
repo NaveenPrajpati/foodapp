@@ -34,6 +34,9 @@ const kitchens = [
     _id: 'k1',
     kitchenname: 'Home Kitchen',
     status: 'open',
+    distanceKm: 6.3,
+    deliveryFee: 70,
+    ratings: {average: 4.25, totalReviews: 8},
     menuItems: [
       dish('d1', 'Dal', 'k1'),
       dish('d2', 'Chicken Curry', 'k1', {isVeg: false, tags: []}),
@@ -103,6 +106,21 @@ beforeAll(() => {
         {message: 'Logged in', token: 't1', refreshToken: 'r1', customer},
       ],
       ['/customer/allKitchens', kitchens],
+      [
+        '/customer/kitchens/k1/reviews',
+        {
+          reviews: [
+            {
+              _id: 'r1',
+              name: 'Ravi',
+              rating: 4,
+              review: 'Tasty',
+              dishes: ['Dal'],
+            },
+          ],
+          hasMore: false,
+        },
+      ],
       ['/customer/quote', {itemsPrice: 324, deliveryFee: 50, totalPrice: 374}],
       [
         '/customer/placeOrder',
@@ -161,7 +179,7 @@ const logIn = async () => {
     'secret-pass',
   );
   await fireEvent.press(screen.getAllByText('Login')[1]);
-  await screen.findByText('Home Kitchen is open');
+  await screen.findByText('Night Kitchen');
 };
 
 test('shows what is wrong with the login form', async () => {
@@ -254,16 +272,39 @@ test('kitchens and prices are for the chosen address', async () => {
   );
 });
 
+test('a kitchen page shows its menu and reviews', async () => {
+  await logIn();
+  screen.getByText('★ 4.3 (8)');
+  screen.getByText('6.3 km away · ₹70 delivery');
+  await fireEvent.press(screen.getByLabelText('Home Kitchen page'));
+  await screen.findByText('Chicken Curry');
+  await fireEvent.press(screen.getByText('Reviews'));
+  await screen.findByText('Tasty');
+  screen.getByText('★ 4/5');
+});
+
 test('search ignores case and the veg filter hides meat dishes', async () => {
   await logIn();
   await fireEvent.changeText(
-    screen.getByPlaceholderText('What do you want to eat?'),
+    screen.getByPlaceholderText('Search dishes and kitchens'),
     'cHick',
   );
   screen.getByText('Chicken Curry');
   expect(screen.queryByText('Dal')).toBeNull();
   await fireEvent.press(screen.getByText('Veg only'));
-  screen.getByText('No dishes found');
+  screen.getByText('Nothing found');
+  await fireEvent.press(screen.getByText('Veg only'));
+  await fireEvent.changeText(
+    screen.getByPlaceholderText('Search dishes and kitchens'),
+    'pizza', // from the second kitchen
+  );
+  screen.getByText('Pizza');
+  await fireEvent.changeText(
+    screen.getByPlaceholderText('Search dishes and kitchens'),
+    'night',
+  );
+  screen.getByText('Night Kitchen');
+  expect(screen.queryByText('Home Kitchen')).toBeNull();
 });
 
 test('asks before replacing a cart from another kitchen', async () => {
@@ -273,7 +314,7 @@ test('asks before replacing a cart from another kitchen', async () => {
   await fireEvent.press(await screen.findByText('Add to cart'));
 
   await fireEvent.press(screen.getByText('Night Kitchen'));
-  await fireEvent.press(screen.getByText('Pizza'));
+  await fireEvent.press(await screen.findByText('Pizza'));
   await fireEvent.press(await screen.findByText('Add to cart'));
   expect(alert).toHaveBeenCalled();
   const names = () =>

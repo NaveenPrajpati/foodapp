@@ -9,6 +9,7 @@ export type StackParams = {
   Signup: undefined;
   ForgetPassword: undefined;
   RootStack: NavigatorScreenParams<DrawerParams> | undefined;
+  KitchenPage: {kitchenId: string};
   CartPage: undefined;
   CheckoutPage: undefined;
   ChatScreen: {orderId: string};

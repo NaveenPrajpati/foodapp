@@ -8,6 +8,7 @@ import {
   downloadFile,
   DownloadDirectoryPath,
 } from '@dr.pogodin/react-native-fs';
+import {isShownByPush} from '../services/push';
 import {showToast} from './toast';
 import {Coordinates} from './types';
 
@@ -70,12 +71,20 @@ const createChannel = () =>
  * app to the front when it is in the background.
  */
 export const askForNotifications = () => {
-  notifee
-    .requestPermission()
-    .catch(error => console.warn('Could not ask for notifications', error));
+  // Push notifications use the channel too, and cannot create it.
+  channel ??= createChannel();
+  channel
+    .then(() => notifee.requestPermission())
+    .catch(error => {
+      channel = undefined;
+      console.warn('Could not set up notifications', error);
+    });
 };
 
 export const onDisplayNotification = async (title: string, body: string) => {
+  if (isShownByPush()) {
+    return;
+  }
   try {
     channel ??= createChannel();
     await notifee.displayNotification({

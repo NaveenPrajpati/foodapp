@@ -1,5 +1,11 @@
-import {Kitchen} from '../../utils/types';
+import {Kitchen, Review} from '../../utils/types';
 import {api, apiThunk} from '../api';
+
+export const fetchReviews = (kitchenId: string, page: number) =>
+  api.get<{reviews: Review[]; hasMore: boolean}>(
+    `/customer/kitchens/${kitchenId}/reviews`,
+    {params: {page}},
+  );
 
 /** The kitchens that deliver to a point, or all of them without one. */
 export const fetchKitchens = apiThunk<

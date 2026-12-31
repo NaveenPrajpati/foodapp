@@ -11,6 +11,7 @@ import {createBottomTabNavigator} from '@react-navigation/bottom-tabs';
 import {createDrawerNavigator} from '@react-navigation/drawer';
 import {useColorScheme} from 'nativewind';
 import SplashScreen from 'react-native-splash-screen';
+import CartButton from './components/CartButton';
 import CustomDrawer from './components/CustomDrawer';
 import VectorIcon, {IconSet} from './components/VectorIcon';
 import {useRealtimeUpdates} from './hooks/useRealtimeUpdates';
@@ -22,6 +23,7 @@ import CartPage from './screens/CartPage';
 import ChatScreen from './screens/ChatScreen';
 import CheckoutPage from './screens/CheckoutPage';
 import Dashboard from './screens/Dashboard';
+import KitchenPage from './screens/KitchenPage';
 import MapPicker from './screens/MapPicker';
 import MyOrders from './screens/MyOrders';
 import Profile from './screens/Profile';
@@ -142,6 +144,11 @@ export default function Routes() {
               name="RootStack"
               component={RootStack}
               options={fullScreen}
+            />
+            <Stack.Screen
+              name="KitchenPage"
+              component={KitchenPage}
+              options={{title: 'Kitchen', headerRight: CartButton}}
             />
             <Stack.Screen
               name="CartPage"

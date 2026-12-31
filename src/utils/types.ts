@@ -52,6 +52,15 @@ export interface Kitchen {
   ratings?: {average?: number; totalReviews?: number};
 }
 
+export interface Review {
+  _id: string;
+  rating: number;
+  review?: string;
+  date?: string;
+  name: string;
+  dishes: string[];
+}
+
 export interface CartItem {
   product: Dish;
   quantity: number;

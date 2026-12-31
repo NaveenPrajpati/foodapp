@@ -137,3 +137,9 @@ dependencies {
         implementation jscFlavor
     }
 }
+
+// Push notifications need google-services.json, see the foodAppServer README.
+// Without it the app works the same, but gets no notifications when closed.
+if (file("google-services.json").exists()) {
+    apply plugin: "com.google.gms.google-services"
+}
