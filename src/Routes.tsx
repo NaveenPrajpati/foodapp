@@ -93,6 +93,7 @@ function TabNavigator() {
         options={{
           headerShown: true,
           title: 'My orders',
+          tabBarAccessibilityLabel: 'My orders',
           tabBarIcon: tabIcon('list'),
         }}
       />

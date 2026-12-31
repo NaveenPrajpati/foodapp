@@ -89,6 +89,27 @@ const onlineOrder = () =>
     ? {order: {...unpaid, status: 'pending', paymentStatus: 'verified'}}
     : {order: unpaid, payment};
 
+const quoteFor = (body: string) => {
+  const {couponCode} = JSON.parse(body ?? '{}');
+  const quote = {itemsPrice: 324, deliveryFee: 50, totalPrice: 374};
+  if (couponCode === 'TASTY') {
+    return {...quote, couponCode, discount: 32, totalPrice: 342};
+  }
+  return couponCode
+    ? {...quote, couponError: 'This coupon is not valid'}
+    : quote;
+};
+// Set to have the fake server return a delivered order.
+let isDelivered = false;
+const currentOrder = () =>
+  isDelivered
+    ? {
+        ...order,
+        status: 'delivered',
+        deliveryDetails: {deliveryMan: {_id: 'm1', name: 'Ravi'}},
+      }
+    : order;
+
 const requests: {url: string; data: any; token?: unknown; params?: any}[] = [];
 
 beforeAll(() => {
@@ -121,7 +142,11 @@ beforeAll(() => {
           hasMore: false,
         },
       ],
-      ['/customer/quote', {itemsPrice: 324, deliveryFee: 50, totalPrice: 374}],
+      ['/customer/quote', url === '/customer/quote' && quoteFor(config.data)],
+      [
+        '/customer/coupons',
+        [{code: 'TASTY', type: 'percent', value: 10, maxDiscount: 50}],
+      ],
       [
         '/customer/placeOrder',
         isOnline
@@ -131,7 +156,7 @@ beforeAll(() => {
       ['/customer/orders/o1/payment', onlineOrder()],
       [
         '/common/getAllOrders',
-        {orders: [isOnline ? onlineOrder().order : order]},
+        {orders: [isOnline ? onlineOrder().order : currentOrder()]},
       ],
       [
         '/common/updateOrder/o1',
@@ -163,6 +188,7 @@ beforeEach(() => {
   requests.length = 0;
   isOnline = false;
   isPaid = false;
+  isDelivered = false;
   store.dispatch(logout());
   store.dispatch(emptyCart());
   store.dispatch(setOnBoardingStatus(true));
@@ -256,6 +282,50 @@ test('an online order can be paid later, and is refunded when cancelled', async 
   await screen.findByText('Your ₹374 will be refunded.');
   await fireEvent.press(screen.getByText('Cancel order'));
   await screen.findByText(/Refund of ₹374 sent/);
+});
+
+test('a coupon lowers the price, and a wrong one is explained', async () => {
+  await logIn();
+  await fireEvent.press(screen.getAllByText('Dal')[0]);
+  await fireEvent.press(await screen.findByText('Add to cart'));
+  await fireEvent.press(screen.getByLabelText('Cart, 1 items'));
+  await screen.findByText('₹374');
+  await fireEvent.press(screen.getByText('Checkout'));
+  await fireEvent.changeText(
+    await screen.findByPlaceholderText('Coupon code'),
+    'nope',
+  );
+  await fireEvent.press(screen.getByText('Apply'));
+  await screen.findByText('This coupon is not valid');
+  screen.getByText('Place order  ₹374');
+  await fireEvent.press(screen.getByText('Remove coupon'));
+
+  await fireEvent.press(await screen.findByLabelText('Use coupon TASTY'));
+  await screen.findByText('−₹32');
+  await fireEvent.press(screen.getByText('Place order  ₹342'));
+  await screen.findByText('Waiting for the kitchen');
+  const placed = requests.find(it => it.url === '/customer/placeOrder')!;
+  expect(JSON.parse(placed.data.get('orderData'))).toMatchObject({
+    couponCode: 'TASTY',
+    totalPrice: 342,
+  });
+});
+
+test('food and delivery are rated apart', async () => {
+  isDelivered = true;
+  await logIn();
+  await fireEvent.press(screen.getByLabelText('My orders'));
+  await screen.findByText('Delivery by Ravi');
+  const [food, delivery] = screen.getAllByTestId('stars');
+  await fireEvent(food, 'change', 4);
+  await fireEvent(delivery, 'change', 2);
+  await fireEvent.press(screen.getByText('Submit'));
+  const rated = requests.find(it => it.url === '/common/updateOrder/o1')!;
+  expect(JSON.parse(rated.data)).toEqual({
+    rating: 4,
+    review: '',
+    deliveryRating: 2,
+  });
 });
 
 test('kitchens and prices are for the chosen address', async () => {

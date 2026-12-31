@@ -7,7 +7,11 @@ import {useDeliveryAddress} from './useDeliveryAddress';
 type QuoteState = {quote?: Quote; error?: string};
 
 /** The price the server will charge for this cart, or why it cannot be ordered. */
-export const useQuote = (dishes: CartItem[], paymentMethod: PaymentMethod) => {
+export const useQuote = (
+  dishes: CartItem[],
+  paymentMethod: PaymentMethod,
+  couponCode?: string,
+) => {
   const [state, setState] = useState<QuoteState>({});
   const [attempt, setAttempt] = useState(0);
   const {address, index} = useDeliveryAddress();
@@ -23,7 +27,12 @@ export const useQuote = (dishes: CartItem[], paymentMethod: PaymentMethod) => {
     const timer = setTimeout(async () => {
       let result: QuoteState;
       try {
-        const {data} = await fetchQuote(dishes, paymentMethod, addressIndex);
+        const {data} = await fetchQuote(
+          dishes,
+          paymentMethod,
+          addressIndex,
+          couponCode,
+        );
         result = {quote: data};
       } catch (error) {
         result = {error: errorMessage(error)};
@@ -36,7 +45,7 @@ export const useQuote = (dishes: CartItem[], paymentMethod: PaymentMethod) => {
       current = false;
       clearTimeout(timer);
     };
-  }, [dishes, paymentMethod, addressIndex, attempt]);
+  }, [dishes, paymentMethod, addressIndex, couponCode, attempt]);
 
   const retry = useCallback(() => setAttempt(value => value + 1), []);
   return {...state, retry};

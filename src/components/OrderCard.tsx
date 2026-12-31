@@ -35,28 +35,60 @@ const statusColor = (status: Order['status']) => {
     : 'text-yellow-600';
 };
 
-const RatingForm = ({orderId}: {orderId: string}) => {
+const RatingRow = ({
+  label,
+  rating,
+  onChange,
+}: {
+  label: string;
+  rating: number;
+  onChange: (rating: number) => void;
+}) => (
+  <View className="mt-1 flex-row items-center justify-between">
+    <AppText className="flex-1 font-semibold">{label}</AppText>
+    <StarRating rating={rating} onChange={onChange} starSize={26} />
+  </View>
+);
+
+type RatingFormProps = {orderId: string; agentName?: string};
+
+const RatingForm = ({orderId, agentName}: RatingFormProps) => {
   const [rating, setRating] = useState(0);
+  const [deliveryRating, setDeliveryRating] = useState(0);
   const [review, setReview] = useState('');
   const dispatch = useAppDispatch();
   return (
     <View>
+      <RatingRow label="Food" rating={rating} onChange={setRating} />
+      {agentName && (
+        <RatingRow
+          label={`Delivery by ${agentName}`}
+          rating={deliveryRating}
+          onChange={setDeliveryRating}
+        />
+      )}
       <InputTag
         iconName="pencil"
-        placeholder="Write a review"
+        placeholder="Write a review of the food"
         value={review}
         onChangeText={setReview}
       />
-      <View className="flex-row items-center justify-between">
-        <StarRating rating={rating} onChange={setRating} starSize={26} />
-        <ButtonMy
-          textButton="Submit"
-          disabled={rating === 0}
-          onPress={() =>
-            dispatch(updateOrder({id: orderId, data: {rating, review}}))
-          }
-        />
-      </View>
+      <ButtonMy
+        textButton="Submit"
+        disabled={rating === 0}
+        onPress={() =>
+          dispatch(
+            updateOrder({
+              id: orderId,
+              data: {
+                rating,
+                review,
+                deliveryRating: deliveryRating || undefined,
+              },
+            }),
+          )
+        }
+      />
     </View>
   );
 };
@@ -147,6 +179,11 @@ export default function OrderCard({
               ? 'Pick up at the kitchen'
               : `Deliver to: ${order.deliveryAddress?.address ?? ''}`}
           </AppText>
+          {!!order.discount && (
+            <AppText>
+              Coupon {order.couponCode}: ₹{order.discount} off
+            </AppText>
+          )}
           {order.cancelDetail?.reason && (
             <AppText>Reason: {order.cancelDetail.reason}</AppText>
           )}
@@ -154,7 +191,10 @@ export default function OrderCard({
       )}
 
       {order.status === 'delivered' && !order.rating && (
-        <RatingForm orderId={order._id} />
+        <RatingForm
+          orderId={order._id}
+          agentName={order.deliveryDetails?.deliveryMan?.name}
+        />
       )}
 
       <View className="flex-row flex-wrap justify-end">

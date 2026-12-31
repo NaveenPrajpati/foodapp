@@ -1,5 +1,6 @@
 import {
   CartItem,
+  Coupon,
   Order,
   PaymentDetails,
   PaymentMethod,
@@ -18,12 +19,17 @@ export const fetchQuote = (
   dishes: CartItem[],
   paymentMethod: PaymentMethod,
   shippingAddress?: number,
+  couponCode?: string,
 ) =>
   api.post<Quote>('/customer/quote', {
     dishes: orderItems(dishes),
     paymentMethod,
     shippingAddress,
+    couponCode,
   });
+
+/** The coupons this customer can still use. */
+export const fetchCoupons = () => api.get<Coupon[]>('/customer/coupons');
 
 export const fetchOrders = apiThunk<{orders: Order[]}>(
   'orders/getAllOrders',
@@ -36,7 +42,12 @@ export const fetchOrder = apiThunk<{order: Order}, string>(
 );
 
 type OrderChange =
-  {status: 'cancelled'; reason?: string} | {rating: number; review?: string};
+  | {status: 'cancelled'; reason?: string}
+  | {
+      rating: number;
+      review?: string;
+      deliveryRating?: number;
+    };
 
 export const updateOrder = apiThunk<
   {message: string; updatedOrder: Order},

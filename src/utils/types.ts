@@ -115,6 +115,8 @@ export interface Order {
   orderDate: string;
   itemsPrice?: number;
   deliveryFee?: number;
+  discount?: number;
+  couponCode?: string;
   totalPrice: number;
   paymentMethod: PaymentMethod;
   paymentStatus?: 'pending' | 'unverified' | 'verified';
@@ -142,9 +144,20 @@ export interface Order {
   review?: string;
 }
 
+export interface Coupon {
+  code: string;
+  type: 'percent' | 'amount';
+  value: number;
+  maxDiscount?: number;
+  minOrder?: number;
+}
+
 export interface Quote {
   itemsPrice: number;
   deliveryFee: number;
+  discount?: number;
+  couponCode?: string;
+  couponError?: string; // why the coupon was not used
   totalPrice: number;
 }
 

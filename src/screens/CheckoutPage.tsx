@@ -5,6 +5,7 @@ import {NativeStackNavigationProp} from '@react-navigation/native-stack';
 import {Asset, launchImageLibrary} from 'react-native-image-picker';
 import AppText from '../components/AppText';
 import Container from '../components/Container';
+import CouponPicker from '../components/CouponPicker';
 import ButtonMy from '../components/elements/ButtonMy';
 import RadioRow from '../components/elements/RadioRow';
 import Message from '../components/Message';
@@ -33,7 +34,12 @@ export default function CheckoutPage() {
   const [receipt, setReceipt] = useState<Asset>();
   const [busy, setBusy] = useState(false);
 
-  const {quote, error, retry} = useQuote(dishes, payment.method);
+  const [couponCode, setCouponCode] = useState('');
+  const {quote, error, retry} = useQuote(
+    dishes,
+    payment.method,
+    couponCode || undefined,
+  );
   const isPickup = payment.id === 'cop';
 
   const pickReceipt = async () => {
@@ -69,6 +75,7 @@ export default function CheckoutPage() {
         shippingAddress: addressIndex,
         paymentMethod: payment.method,
         totalPrice: quote.totalPrice,
+        couponCode: quote.couponCode, // missing when it does not work
         orderNotes: note.trim(),
       }),
     );
@@ -162,6 +169,11 @@ export default function CheckoutPage() {
         value={note}
         onChangeText={setNote}
         className="my-2 rounded-xl bg-slate-100 p-3 text-black dark:bg-neutral-700 dark:text-white"
+      />
+      <CouponPicker
+        code={couponCode}
+        error={quote?.couponError}
+        onChange={setCouponCode}
       />
       <PriceSummery quote={quote} error={error} onRetry={retry} />
       <ButtonMy

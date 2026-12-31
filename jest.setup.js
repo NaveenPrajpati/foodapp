@@ -40,3 +40,11 @@ jest.mock('nativewind', () => {
     useColorScheme: () => colorScheme,
   };
 });
+// The real stars follow the finger, which tests cannot do.
+jest.mock('react-native-star-rating-widget', () => {
+  const {View} = require('react-native');
+  return {
+    __esModule: true,
+    default: ({onChange}) => <View testID="stars" onChange={onChange} />,
+  };
+});

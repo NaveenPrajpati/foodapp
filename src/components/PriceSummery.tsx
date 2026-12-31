@@ -24,13 +24,16 @@ export default function PriceSummery({
   const row = (name: string, price: number) => (
     <View className="flex-row justify-between border-b border-gray-200 p-2">
       <AppText className="font-bold">{name}</AppText>
-      <AppText className="font-bold">₹{price}</AppText>
+      <AppText className="font-bold">
+        {price < 0 ? '−' : ''}₹{Math.abs(price)}
+      </AppText>
     </View>
   );
   return (
     <View className="my-2">
       {row('Subtotal', quote.itemsPrice)}
       {row('Delivery', quote.deliveryFee)}
+      {!!quote.discount && row('Coupon', -quote.discount)}
       {row('Total', quote.totalPrice)}
     </View>
   );
