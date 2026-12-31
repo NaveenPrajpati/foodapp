@@ -1,4 +1,10 @@
-import {CartItem, Order, PaymentMethod, Quote} from '../../utils/types';
+import {
+  CartItem,
+  Order,
+  PaymentDetails,
+  PaymentMethod,
+  Quote,
+} from '../../utils/types';
 import {api, apiThunk} from '../api';
 
 export const orderItems = (dishes: CartItem[]) =>
@@ -8,10 +14,15 @@ export const orderItems = (dishes: CartItem[]) =>
     option,
   }));
 
-export const fetchQuote = (dishes: CartItem[], paymentMethod: PaymentMethod) =>
+export const fetchQuote = (
+  dishes: CartItem[],
+  paymentMethod: PaymentMethod,
+  shippingAddress?: number,
+) =>
   api.post<Quote>('/customer/quote', {
     dishes: orderItems(dishes),
     paymentMethod,
+    shippingAddress,
   });
 
 export const fetchOrders = apiThunk<{orders: Order[]}>(
@@ -34,12 +45,20 @@ export const updateOrder = apiThunk<
   api.patch(`/common/updateOrder/${id}`, data),
 );
 
-export const placeOrder = apiThunk<{message: string; order: Order}, FormData>(
+type PayableOrder = {order: Order; payment?: PaymentDetails};
+
+export const placeOrder = apiThunk<PayableOrder & {message?: string}, FormData>(
   'orders/placeOrder',
   data =>
     api.post('/customer/placeOrder', data, {
       headers: {'Content-Type': 'multipart/form-data'},
     }),
+);
+
+/** Asks the server if an online order was paid. */
+export const checkPayment = apiThunk<PayableOrder, string>(
+  'orders/checkPayment',
+  id => api.post(`/customer/orders/${id}/payment`),
 );
 
 export const sendMessage = apiThunk<

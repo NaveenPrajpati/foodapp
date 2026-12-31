@@ -11,6 +11,15 @@ import {reorderItems} from '../utils/menu';
 import {showToast} from '../utils/toast';
 import {Order} from '../utils/types';
 
+const refundNote = ({paymentStatus, totalPrice, status}: Order) => {
+  if (status !== 'awaiting payment' && paymentStatus === 'verified') {
+    return `Your ₹${totalPrice} will be refunded.`;
+  }
+  return paymentStatus === 'unverified'
+    ? 'We will check your receipt and refund you.'
+    : undefined;
+};
+
 export default function MyOrders() {
   const dispatch = useAppDispatch();
   const navigation = useNavigation();
@@ -26,7 +35,10 @@ export default function MyOrders() {
   const orderAgain = (order: Order) => {
     const items = reorderItems(order, allKitchens);
     if (!items.length) {
-      showToast('info', 'These dishes are not on the menu right now');
+      showToast(
+        'info',
+        'These dishes are not available at your address right now',
+      );
       return;
     }
     if (items.length < order.dishes.length) {
@@ -59,6 +71,7 @@ export default function MyOrders() {
       />
       {cancelling && (
         <CancelModal
+          note={refundNote(cancelling)}
           onClose={() => setCancelling(undefined)}
           onConfirm={reason => {
             dispatch(

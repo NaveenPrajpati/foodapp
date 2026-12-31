@@ -46,6 +46,9 @@ export interface Kitchen {
   openingTime?: string;
   closingTime?: string;
   menuItems: Dish[];
+  // Only when the server was told where the customer is.
+  distanceKm?: number;
+  deliveryFee?: number;
   ratings?: {average?: number; totalReviews?: number};
 }
 
@@ -56,6 +59,7 @@ export interface CartItem {
 }
 
 export type OrderStatus =
+  | 'awaiting payment'
   | 'pending'
   | 'accepted'
   | 'preparing'
@@ -68,6 +72,21 @@ export type OrderStatus =
   | 'rejected';
 
 export type PaymentMethod = 'cod' | 'cop' | 'paid';
+
+/** What the payment screen needs. Only sent while an order is not paid. */
+export interface PaymentDetails {
+  key: string;
+  orderId: string;
+  amount: number; // in paise
+  currency: string;
+}
+
+export interface Refund {
+  status:
+    'pending' | 'processing' | 'processed' | 'failed' | 'manual' | 'declined';
+  amount: number;
+  note?: string;
+}
 
 export interface OrderedDish {
   // null once the kitchen has deleted the dish
@@ -89,6 +108,8 @@ export interface Order {
   deliveryFee?: number;
   totalPrice: number;
   paymentMethod: PaymentMethod;
+  paymentStatus?: 'pending' | 'unverified' | 'verified';
+  refund?: Refund;
   homeDelivery?: boolean;
   dishes: OrderedDish[];
   kitchen: {

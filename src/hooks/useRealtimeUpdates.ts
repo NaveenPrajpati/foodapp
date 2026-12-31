@@ -2,7 +2,7 @@ import {useCallback, useEffect} from 'react';
 import {isChatOpen} from '../navigationRef';
 import {setKitchenStatus} from '../redux/slices/dashboardSlice';
 import {messageReceived} from '../redux/slices/orderSlice';
-import {useAppDispatch, useAppSelector} from '../redux/store';
+import {store, useAppDispatch, useAppSelector} from '../redux/store';
 import {fetchOrder} from '../services/operations/orderOperations';
 import {useSocketConnection, useSocketEvent} from '../services/socket';
 import {orderStatusLabel} from '../utils/constants';
@@ -14,7 +14,8 @@ import {
 
 type StatusEvent = {orderId: string; orderNumber: number; status: OrderStatus};
 type MessageEvent = {orderId: string; message: string};
-type DishEvent = {dishName: string; kitchenname: string};
+type PaymentEvent = {orderId: string; orderNumber: number; message: string};
+type DishEvent = {kitchen: string; dishName: string; kitchenname: string};
 type KitchenEvent = {kitchen: string; status: Kitchen['status']};
 
 /** Applies live events from the server for as long as the app is open. */
@@ -34,6 +35,17 @@ export const useRealtimeUpdates = () => {
           `Order #${orderNumber}`,
           orderStatusLabel[status] ?? status,
         );
+      },
+      [dispatch],
+    ),
+  );
+
+  useSocketEvent(
+    'paymentUpdated',
+    useCallback(
+      ({orderId, orderNumber, message}: PaymentEvent) => {
+        dispatch(fetchOrder(orderId));
+        onDisplayNotification(`Order #${orderNumber}`, message);
       },
       [dispatch],
     ),
@@ -60,8 +72,12 @@ export const useRealtimeUpdates = () => {
 
   useSocketEvent(
     'newDishAdded',
-    useCallback(({dishName, kitchenname}: DishEvent) => {
-      onDisplayNotification(dishName, `New at ${kitchenname}`);
+    useCallback(({kitchen, dishName, kitchenname}: DishEvent) => {
+      // The server tells every customer, but most kitchens are far away.
+      const {allKitchens} = store.getState().dashboard;
+      if (allKitchens.some(it => it._id === kitchen)) {
+        onDisplayNotification(dishName, `New at ${kitchenname}`);
+      }
     }, []),
   );
 

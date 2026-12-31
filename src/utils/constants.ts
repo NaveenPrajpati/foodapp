@@ -1,4 +1,4 @@
-import {OrderStatus, PaymentMethod} from './types';
+import {OrderStatus, PaymentMethod, Refund} from './types';
 
 export type PaymentOption = {
   id: 'cod' | 'cop' | 'online' | 'receipt';
@@ -14,6 +14,7 @@ export const paymentOptions: PaymentOption[] = [
 ];
 
 export const orderStatusLabel: Record<OrderStatus, string> = {
+  'awaiting payment': 'Not paid yet',
   pending: 'Waiting for the kitchen',
   accepted: 'Accepted',
   preparing: 'Preparing your food',
@@ -26,12 +27,30 @@ export const orderStatusLabel: Record<OrderStatus, string> = {
   rejected: 'Not accepted by the kitchen',
 };
 
+export const refundText = ({status, amount, note}: Refund) => {
+  switch (status) {
+    case 'processed':
+      return `Refund of ₹${amount} sent. Your bank can take a few days to show it.`;
+    case 'declined':
+      return `Refund declined: ${note}`;
+    case 'manual':
+    case 'failed':
+      return `We are arranging your refund of ₹${amount}`;
+    default:
+      return `Refund of ₹${amount} started`;
+  }
+};
+
 export const finishedStatuses: OrderStatus[] = [
   'delivered',
   'cancelled',
   'rejected',
 ];
-export const cancellableStatuses: OrderStatus[] = ['pending', 'accepted'];
+export const cancellableStatuses: OrderStatus[] = [
+  'awaiting payment',
+  'pending',
+  'accepted',
+];
 export const trackableStatuses: OrderStatus[] = [
   'picking up',
   'shipped',

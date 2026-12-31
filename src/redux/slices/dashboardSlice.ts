@@ -6,6 +6,7 @@ type DashboardState = {
   allKitchens: Kitchen[];
   status: 'idle' | 'loading' | 'succeeded' | 'failed';
   error: string | null;
+  requestId?: string;
 };
 
 const initialState: DashboardState = {
@@ -30,15 +31,22 @@ export const dashboardSlice = createSlice({
   },
   extraReducers(builder) {
     builder
-      .addCase(fetchKitchens.pending, state => {
+      .addCase(fetchKitchens.pending, (state, {meta}) => {
         state.status = 'loading';
+        state.requestId = meta.requestId;
       })
-      .addCase(fetchKitchens.fulfilled, (state, {payload}) => {
+      .addCase(fetchKitchens.fulfilled, (state, {payload, meta}) => {
+        if (meta.requestId !== state.requestId) {
+          return; // for an address that was changed since
+        }
         state.status = 'succeeded';
         state.error = null;
         state.allKitchens = payload;
       })
-      .addCase(fetchKitchens.rejected, (state, {payload}) => {
+      .addCase(fetchKitchens.rejected, (state, {payload, meta}) => {
+        if (meta.requestId !== state.requestId) {
+          return;
+        }
         state.status = 'failed';
         state.error = payload?.error ?? 'Could not load kitchens';
       });

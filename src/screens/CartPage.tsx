@@ -28,7 +28,8 @@ export default function CartPage() {
       <PriceSummery quote={quote} error={error} onRetry={retry} />
       <ButtonMy
         textButton="Checkout"
-        disabled={!quote}
+        // A problem with the address can be solved on the next screen.
+        disabled={!quote && !error}
         onPress={() => navigation.navigate('CheckoutPage')}
       />
     </View>

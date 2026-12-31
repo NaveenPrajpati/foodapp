@@ -1,5 +1,6 @@
 import {createSlice, PayloadAction} from '@reduxjs/toolkit';
 import {
+  checkPayment,
   fetchOrder,
   fetchOrders,
   placeOrder,
@@ -12,13 +13,11 @@ import {logout} from './customerSlice';
 type OrderState = {
   allOrders: Order[];
   loading: boolean;
-  placing: boolean;
 };
 
 const initialState: OrderState = {
   allOrders: [],
   loading: false,
-  placing: false,
 };
 
 const saveOrder = (state: OrderState, order: Order) => {
@@ -59,6 +58,9 @@ const orderSlice = createSlice({
       .addCase(fetchOrder.fulfilled, (state, {payload}) => {
         saveOrder(state, payload.order);
       })
+      .addCase(checkPayment.fulfilled, (state, {payload}) => {
+        saveOrder(state, payload.order);
+      })
       .addCase(updateOrder.fulfilled, (state, {payload}) => {
         saveOrder(state, payload.updatedOrder);
       })
@@ -68,15 +70,8 @@ const orderSlice = createSlice({
           order.chats = payload.chats;
         }
       })
-      .addCase(placeOrder.pending, state => {
-        state.placing = true;
-      })
       .addCase(placeOrder.fulfilled, (state, {payload}) => {
-        state.placing = false;
         saveOrder(state, payload.order);
-      })
-      .addCase(placeOrder.rejected, state => {
-        state.placing = false;
       });
   },
 });

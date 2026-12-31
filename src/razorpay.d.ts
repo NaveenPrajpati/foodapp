@@ -1,6 +1,7 @@
 declare module 'react-native-razorpay' {
   type RazorpayOptions = {
     key: string;
+    order_id: string;
     name: string;
     amount: number;
     currency: string;

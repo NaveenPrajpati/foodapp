@@ -22,7 +22,7 @@ For iOS, run `cd ios && pod install` once, then `npm run ios`.
 
 Development builds use the server at `localhost:4000` and release builds use the live one. Both addresses are in `src/config.ts`.
 
-Online payment uses the Razorpay key in `src/config.ts`, which is a test key. Replace it before taking real payments.
+Online payment is set up on the server, which gives this app the Razorpay key. See "Online payments and refunds" in the foodAppServer README.
 
 ## Commands
 

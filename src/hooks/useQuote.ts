@@ -2,6 +2,7 @@ import {useCallback, useEffect, useState} from 'react';
 import {errorMessage} from '../services/api';
 import {fetchQuote} from '../services/operations/orderOperations';
 import {CartItem, PaymentMethod, Quote} from '../utils/types';
+import {useDeliveryAddress} from './useDeliveryAddress';
 
 type QuoteState = {quote?: Quote; error?: string};
 
@@ -9,6 +10,8 @@ type QuoteState = {quote?: Quote; error?: string};
 export const useQuote = (dishes: CartItem[], paymentMethod: PaymentMethod) => {
   const [state, setState] = useState<QuoteState>({});
   const [attempt, setAttempt] = useState(0);
+  const {address, index} = useDeliveryAddress();
+  const addressIndex = address && index;
 
   useEffect(() => {
     if (!dishes.length) {
@@ -20,7 +23,8 @@ export const useQuote = (dishes: CartItem[], paymentMethod: PaymentMethod) => {
     const timer = setTimeout(async () => {
       let result: QuoteState;
       try {
-        result = {quote: (await fetchQuote(dishes, paymentMethod)).data};
+        const {data} = await fetchQuote(dishes, paymentMethod, addressIndex);
+        result = {quote: data};
       } catch (error) {
         result = {error: errorMessage(error)};
       }
@@ -32,7 +36,7 @@ export const useQuote = (dishes: CartItem[], paymentMethod: PaymentMethod) => {
       current = false;
       clearTimeout(timer);
     };
-  }, [dishes, paymentMethod, attempt]);
+  }, [dishes, paymentMethod, addressIndex, attempt]);
 
   const retry = useCallback(() => setAttempt(value => value + 1), []);
   return {...state, retry};

@@ -2,14 +2,16 @@ import React from 'react';
 import {Alert, TouchableOpacity, View} from 'react-native';
 import {NativeStackScreenProps} from '@react-navigation/native-stack';
 import {Formik} from 'formik';
-import AppText from '../components/AppText';
 import Card from '../components/Card';
+import RadioRow from '../components/elements/RadioRow';
 import Container from '../components/Container';
 import ButtonMy from '../components/elements/ButtonMy';
 import FormField from '../components/FormField';
 import Message from '../components/Message';
 import VectorIcon from '../components/VectorIcon';
+import {useDeliveryAddress} from '../hooks/useDeliveryAddress';
 import {StackParams} from '../navigation';
+import {setAddressId} from '../redux/slices/customerSlice';
 import {useAppDispatch, useAppSelector} from '../redux/store';
 import {editUser} from '../services/operations/userOperation';
 import {Address} from '../utils/types';
@@ -21,6 +23,7 @@ export default function AddressList({navigation, route}: AddressListProps) {
   const place = route.params?.place;
   const dispatch = useAppDispatch();
   const {userData} = useAppSelector(state => state.userReducer);
+  const {index: chosen} = useDeliveryAddress();
   if (!userData) {
     return null;
   }
@@ -39,15 +42,26 @@ export default function AddressList({navigation, route}: AddressListProps) {
       },
     ]);
 
+  const choose = ({_id}: Address) => {
+    dispatch(setAddressId(_id));
+    navigation.goBack();
+  };
+
   return (
     <Container>
       {!userData.address.length && !place && (
         <Message text="You have no saved addresses" />
       )}
-      {userData.address.map(item => (
+      {userData.address.map((item, index) => (
         <Card key={item._id} className="m-1">
           <View className="flex-row items-center">
-            <AppText className="flex-1">{item.address}</AppText>
+            <View className="flex-1">
+              <RadioRow
+                label={item.address}
+                selected={index === chosen}
+                onPress={() => choose(item)}
+              />
+            </View>
             <TouchableOpacity
               accessibilityLabel="Delete address"
               hitSlop={8}

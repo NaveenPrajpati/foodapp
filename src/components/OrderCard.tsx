@@ -3,11 +3,13 @@ import {Image, Text, TouchableOpacity, View} from 'react-native';
 import {useNavigation} from '@react-navigation/native';
 import StarRating from 'react-native-star-rating-widget';
 import {useAppDispatch} from '../redux/store';
+import {usePayOrder} from '../hooks/usePayOrder';
 import {updateOrder} from '../services/operations/orderOperations';
 import {
   cancellableStatuses,
   finishedStatuses,
   orderStatusLabel,
+  refundText,
   trackableStatuses,
 } from '../utils/constants';
 import {Order} from '../utils/types';
@@ -84,7 +86,9 @@ export default function OrderCard({
 }: OrderCardProps) {
   const [expanded, setExpanded] = useState(false);
   const navigation = useNavigation();
+  const payOrder = usePayOrder();
   const finished = finishedStatuses.includes(order.status);
+  const isUnpaid = order.status === 'awaiting payment';
 
   return (
     <Card className="mx-2 mt-2">
@@ -100,6 +104,7 @@ export default function OrderCard({
         <Text className={`font-semibold ${statusColor(order.status)}`}>
           {orderStatusLabel[order.status]}
         </Text>
+        {order.refund && <AppText>{refundText(order.refund)}</AppText>}
         <View className="flex-row items-center justify-between">
           <AppText>
             #{order.orderNumber} · {order.dishes.length} items · ₹
@@ -153,9 +158,17 @@ export default function OrderCard({
       )}
 
       <View className="flex-row flex-wrap justify-end">
-        {finished ? (
+        {finished && (
           <Action icon="repeat" label="Order again" onPress={onReorder} />
-        ) : (
+        )}
+        {isUnpaid && (
+          <Action
+            icon="credit-card"
+            label="Pay now"
+            onPress={() => payOrder(order._id)}
+          />
+        )}
+        {!finished && !isUnpaid && (
           <Action
             icon="comments"
             label="Chat"

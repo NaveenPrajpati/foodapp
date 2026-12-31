@@ -5,17 +5,23 @@ import ButtonMy from '../elements/ButtonMy';
 import InputTag from '../elements/InputTag';
 
 type CancelModalProps = {
+  note?: string;
   onClose: () => void;
   onConfirm: (reason: string) => void;
 };
 
-export default function CancelModal({onClose, onConfirm}: CancelModalProps) {
+export default function CancelModal({
+  note,
+  onClose,
+  onConfirm,
+}: CancelModalProps) {
   const [reason, setReason] = useState('');
   return (
     <Modal animationType="slide" transparent onRequestClose={onClose}>
       <View className="flex-1 justify-center bg-black/50 p-5">
         <View className="rounded-2xl bg-white p-5 dark:bg-neutral-800">
           <AppText className="text-lg font-medium">Cancel this order?</AppText>
+          {note && <AppText className="mt-1">{note}</AppText>}
           <InputTag
             iconName="sticky-note"
             placeholder="Reason (optional)"

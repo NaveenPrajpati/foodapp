@@ -8,7 +8,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import {useFocusEffect} from '@react-navigation/native';
+import {useFocusEffect, useNavigation} from '@react-navigation/native';
 import AppText from '../components/AppText';
 import Card from '../components/Card';
 import Container from '../components/Container';
@@ -16,12 +16,13 @@ import Header from '../components/Header';
 import Message from '../components/Message';
 import SelectDishModal from '../components/modals/SelectDishModal';
 import VectorIcon from '../components/VectorIcon';
+import {useDeliveryAddress} from '../hooks/useDeliveryAddress';
 import {useAppDispatch, useAppSelector} from '../redux/store';
 import {fetchKitchens} from '../services/operations/dishOperations';
 import {filterDishes} from '../utils/menu';
 import {optionPrice} from '../utils/pricing';
 import {Dish} from '../utils/types';
-import {formatTime} from '../utils/utilityFunctions';
+import {formatTime, toCoordinates} from '../utils/utilityFunctions';
 
 const DishCard = ({
   dish,
@@ -95,9 +96,17 @@ export default function Dashboard() {
   const [category, setCategory] = useState('');
   const [vegOnly, setVegOnly] = useState(false);
 
+  const navigation = useNavigation();
+  const {address} = useDeliveryAddress();
+  const [lon, lat] = toCoordinates(address?.location?.coordinates) ?? [];
+
   const load = useCallback(() => {
-    dispatch(fetchKitchens());
-  }, [dispatch]);
+    dispatch(
+      fetchKitchens(
+        lat === undefined || lon === undefined ? undefined : {lat, lon},
+      ),
+    );
+  }, [dispatch, lat, lon]);
   useFocusEffect(load);
 
   const kitchen =
@@ -132,6 +141,24 @@ export default function Dashboard() {
           />
         }>
         <Header />
+        <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityLabel="Change delivery address"
+          onPress={() => navigation.navigate('AddressList')}
+          className="m-1 flex-row items-center">
+          <VectorIcon iconName="map-marker" size={20} color="#16a34a" />
+          <AppText className="ml-2 flex-1 font-semibold" numberOfLines={1}>
+            {address
+              ? `Deliver to ${address.address}`
+              : 'Add your address to see kitchens near you'}
+          </AppText>
+          <VectorIcon
+            iconName="keyboard-arrow-down"
+            iconPack="MaterialIcons"
+            size={22}
+            color="gray"
+          />
+        </TouchableOpacity>
         {!kitchen ? (
           <Message
             loading={status === 'loading' || status === 'idle'}
@@ -139,7 +166,9 @@ export default function Dashboard() {
               status === 'failed'
                 ? (error ?? undefined)
                 : status === 'succeeded'
-                  ? 'No kitchens are available yet'
+                  ? address
+                    ? 'No kitchens deliver to this address yet'
+                    : 'No kitchens are available yet'
                   : undefined
             }
             action={status === 'failed' ? 'Try again' : undefined}
@@ -204,6 +233,11 @@ export default function Dashboard() {
                 ? `, opens at ${formatTime(kitchen.openingTime)}`
                 : ''}
             </Text>
+            {kitchen.distanceKm !== undefined && (
+              <AppText className="mb-2">
+                {kitchen.distanceKm} km away · ₹{kitchen.deliveryFee} delivery
+              </AppText>
+            )}
 
             <ScrollView horizontal showsHorizontalScrollIndicator={false}>
               <Chip

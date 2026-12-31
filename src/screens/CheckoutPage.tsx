@@ -3,17 +3,18 @@ import {Image, TextInput, View} from 'react-native';
 import {useNavigation} from '@react-navigation/native';
 import {NativeStackNavigationProp} from '@react-navigation/native-stack';
 import {Asset, launchImageLibrary} from 'react-native-image-picker';
-import RazorpayCheckout from 'react-native-razorpay';
 import AppText from '../components/AppText';
 import Container from '../components/Container';
 import ButtonMy from '../components/elements/ButtonMy';
 import RadioRow from '../components/elements/RadioRow';
 import Message from '../components/Message';
 import PriceSummery from '../components/PriceSummery';
-import {RAZORPAY_KEY} from '../config';
+import {useDeliveryAddress} from '../hooks/useDeliveryAddress';
+import {usePayOrder} from '../hooks/usePayOrder';
 import {useQuote} from '../hooks/useQuote';
 import {StackParams} from '../navigation';
 import {emptyCart} from '../redux/slices/cartSlice';
+import {setAddressId} from '../redux/slices/customerSlice';
 import {useAppDispatch, useAppSelector} from '../redux/store';
 import {orderItems, placeOrder} from '../services/operations/orderOperations';
 import {paymentOptions} from '../utils/constants';
@@ -24,19 +25,15 @@ export default function CheckoutPage() {
   const dispatch = useAppDispatch();
   const navigation = useNavigation<NativeStackNavigationProp<StackParams>>();
   const {dishes} = useAppSelector(state => state.cartReducer);
-  const {userData} = useAppSelector(state => state.userReducer);
-  const {placing} = useAppSelector(state => state.orders);
+  const {addresses, address, index: addressIndex} = useDeliveryAddress();
+  const payOrder = usePayOrder();
 
   const [payment, setPayment] = useState(paymentOptions[0]);
-  const [addressIndex, setAddressIndex] = useState(0);
   const [note, setNote] = useState('');
   const [receipt, setReceipt] = useState<Asset>();
-  // Kept if saving the order fails after paying, so trying again does not
-  // charge a second time.
-  const [paymentId, setPaymentId] = useState('');
+  const [busy, setBusy] = useState(false);
 
   const {quote, error, retry} = useQuote(dishes, payment.method);
-  const addresses = userData?.address ?? [];
   const isPickup = payment.id === 'cop';
 
   const pickReceipt = async () => {
@@ -51,47 +48,17 @@ export default function CheckoutPage() {
     }
   };
 
-  const payOnline = async (amount: number) => {
-    try {
-      const result = await RazorpayCheckout.open({
-        key: RAZORPAY_KEY,
-        name: 'Food App',
-        description: 'Food order',
-        currency: 'INR',
-        amount: Math.round(amount * 100), // in paise
-        prefill: {
-          name: userData?.name,
-          contact: userData?.phone,
-          email: userData?.email,
-        },
-        theme: {color: '#16a34a'},
-      });
-      setPaymentId(result.razorpay_payment_id);
-      return result.razorpay_payment_id;
-    } catch {
-      showToast('error', 'Payment was not completed');
-      return undefined;
-    }
-  };
-
   const handleCheckout = async () => {
     if (!quote) {
       return;
     }
-    if (!isPickup && !addresses[addressIndex]) {
+    if (!isPickup && !address) {
       showToast('info', 'Add a delivery address first');
       return;
     }
     if (payment.id === 'receipt' && !receipt) {
       showToast('info', 'Upload your payment receipt first');
       return;
-    }
-    let paid: string | undefined;
-    if (payment.id === 'online') {
-      paid = paymentId || (await payOnline(quote.totalPrice));
-      if (!paid) {
-        return;
-      }
     }
 
     const form = new FormData();
@@ -102,7 +69,6 @@ export default function CheckoutPage() {
         shippingAddress: addressIndex,
         paymentMethod: payment.method,
         totalPrice: quote.totalPrice,
-        paymentId: paid,
         orderNotes: note.trim(),
       }),
     );
@@ -114,14 +80,21 @@ export default function CheckoutPage() {
       });
     }
 
+    setBusy(true);
     const result = await dispatch(placeOrder(form));
     if (placeOrder.fulfilled.match(result)) {
+      // An online order is saved before it is paid, so it cannot get lost.
+      const {order, payment: details} = result.payload;
+      if (details) {
+        await payOrder(order._id, details);
+      }
       navigation.popTo('RootStack', {
         screen: 'Home',
         params: {screen: 'MyOrders'},
       });
       dispatch(emptyCart());
     } else {
+      setBusy(false);
       retry(); // the price or the menu may have changed
     }
   };
@@ -139,7 +112,7 @@ export default function CheckoutPage() {
               key={item._id}
               label={item.address}
               selected={index === addressIndex}
-              onPress={() => setAddressIndex(index)}
+              onPress={() => dispatch(setAddressId(item._id))}
             />
           ))}
           <ButtonMy
@@ -194,7 +167,7 @@ export default function CheckoutPage() {
       <ButtonMy
         textButton={quote ? `Place order  ₹${quote.totalPrice}` : 'Place order'}
         disabled={!quote}
-        loading={placing}
+        loading={busy}
         onPress={handleCheckout}
       />
     </Container>

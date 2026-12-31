@@ -10,6 +10,7 @@ import {Customer} from '../../utils/types';
 type CustomerState = {
   isLogin: boolean;
   userData: Customer | null;
+  addressId?: string; // where to deliver, see useDeliveryAddress
   token?: string;
   refreshToken?: string;
   isDarkMode: boolean;
@@ -42,6 +43,9 @@ const customerSlice = createSlice({
         state.refreshToken = payload.refreshToken;
       }
     },
+    setAddressId(state, {payload}: PayloadAction<string>) {
+      state.addressId = payload;
+    },
     setIsDarkMode(state, {payload}: PayloadAction<boolean>) {
       state.isDarkMode = payload;
     },
@@ -53,6 +57,10 @@ const customerSlice = createSlice({
   extraReducers(builder) {
     builder
       .addCase(editUser.fulfilled, (state, {payload}) => {
+        const {address} = payload.data;
+        if (address.length > (state.userData?.address.length ?? 0)) {
+          state.addressId = address.at(-1)?._id; // deliver to the new one
+        }
         state.userData = payload.data;
       })
       .addMatcher(
@@ -67,6 +75,11 @@ const customerSlice = createSlice({
   },
 });
 
-export const {setTokens, setIsDarkMode, setOnBoardingStatus, logout} =
-  customerSlice.actions;
+export const {
+  setTokens,
+  setAddressId,
+  setIsDarkMode,
+  setOnBoardingStatus,
+  logout,
+} = customerSlice.actions;
 export default customerSlice.reducer;

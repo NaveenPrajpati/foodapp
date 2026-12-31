@@ -1,4 +1,5 @@
 import {Alert} from 'react-native';
+import RazorpayCheckout from 'react-native-razorpay';
 import React from 'react';
 import {
   act,
@@ -52,6 +53,7 @@ const customer = {
   phone: '9000000000',
   address: [
     {_id: 'a1', address: '1 Test Road', location: {coordinates: [77, 28]}},
+    {_id: 'a2', address: '2 Far Road', location: {coordinates: [72, 19]}},
   ],
 };
 
@@ -69,7 +71,22 @@ const order = {
   rating: 0,
 };
 
-const requests: {url: string; data: any; token?: unknown}[] = [];
+const payment = {
+  key: 'rzp_test',
+  orderId: 'order_1',
+  amount: 37400,
+  currency: 'INR',
+};
+const unpaid = {...order, status: 'awaiting payment', paymentMethod: 'paid'};
+// What the fake server knows about the online order.
+let isOnline = false;
+let isPaid = false;
+const onlineOrder = () =>
+  isPaid
+    ? {order: {...unpaid, status: 'pending', paymentStatus: 'verified'}}
+    : {order: unpaid, payment};
+
+const requests: {url: string; data: any; token?: unknown; params?: any}[] = [];
 
 beforeAll(() => {
   api.defaults.adapter = async config => {
@@ -77,6 +94,7 @@ beforeAll(() => {
     requests.push({
       url,
       data: config.data,
+      params: config.params,
       token: config.headers.Authorization,
     });
     const replies: [string, unknown][] = [
@@ -86,13 +104,26 @@ beforeAll(() => {
       ],
       ['/customer/allKitchens', kitchens],
       ['/customer/quote', {itemsPrice: 324, deliveryFee: 50, totalPrice: 374}],
-      ['/customer/placeOrder', {message: 'Order placed successfully', order}],
-      ['/common/getAllOrders', {orders: [order]}],
+      [
+        '/customer/placeOrder',
+        isOnline
+          ? onlineOrder()
+          : {message: 'Order placed successfully', order},
+      ],
+      ['/customer/orders/o1/payment', onlineOrder()],
+      [
+        '/common/getAllOrders',
+        {orders: [isOnline ? onlineOrder().order : order]},
+      ],
       [
         '/common/updateOrder/o1',
         {
           message: 'Order cancelled',
-          updatedOrder: {...order, status: 'cancelled'},
+          updatedOrder: {
+            ...order,
+            status: 'cancelled',
+            refund: isPaid ? {status: 'processed', amount: 374} : undefined,
+          },
         },
       ],
     ];
@@ -112,6 +143,8 @@ beforeAll(() => {
 
 beforeEach(() => {
   requests.length = 0;
+  isOnline = false;
+  isPaid = false;
   store.dispatch(logout());
   store.dispatch(emptyCart());
   store.dispatch(setOnBoardingStatus(true));
@@ -169,6 +202,56 @@ test('a customer can log in, order food and cancel the order', async () => {
   await fireEvent.press(await screen.findByText('Cancel order'));
   await screen.findByText('Cancelled');
   screen.getByText('Order again');
+});
+
+test('an online order can be paid later, and is refunded when cancelled', async () => {
+  isOnline = true;
+  const open = RazorpayCheckout.open as jest.Mock;
+  open.mockRejectedValueOnce(new Error('closed'));
+  await logIn();
+  await fireEvent.press(screen.getAllByText('Dal')[0]);
+  await fireEvent.press(await screen.findByText('Add to cart'));
+  await fireEvent.press(screen.getByLabelText('Cart, 1 items'));
+  await screen.findByText('₹374');
+  await fireEvent.press(screen.getByText('Checkout'));
+  await fireEvent.press(await screen.findByText('Pay now'));
+  await fireEvent.press(await screen.findByText('Place order  ₹374'));
+
+  await screen.findByText('Not paid yet');
+  expect(open).toHaveBeenLastCalledWith(
+    expect.objectContaining({
+      key: 'rzp_test',
+      order_id: 'order_1',
+      amount: 37400,
+    }),
+  );
+  expect(screen.queryByText('Chat')).toBeNull();
+  expect(store.getState().cartReducer.dishes).toEqual([]);
+
+  open.mockImplementationOnce(async () => {
+    isPaid = true;
+  });
+  await fireEvent.press(screen.getByText('Pay now'));
+  await screen.findByText('Waiting for the kitchen');
+
+  await fireEvent.press(screen.getByText('Cancel'));
+  await screen.findByText('Your ₹374 will be refunded.');
+  await fireEvent.press(screen.getByText('Cancel order'));
+  await screen.findByText(/Refund of ₹374 sent/);
+});
+
+test('kitchens and prices are for the chosen address', async () => {
+  await logIn();
+  screen.getByText('Deliver to 1 Test Road');
+  const kitchensRequest = () =>
+    requests.filter(it => it.url === '/customer/allKitchens').at(-1)!;
+  expect(kitchensRequest().params).toEqual({lat: 28, lon: 77});
+  await fireEvent.press(screen.getByLabelText('Change delivery address'));
+  await fireEvent.press(await screen.findByText('2 Far Road'));
+  await screen.findByText('Deliver to 2 Far Road');
+  await waitFor(() =>
+    expect(kitchensRequest().params).toEqual({lat: 19, lon: 72}),
+  );
 });
 
 test('search ignores case and the veg filter hides meat dishes', async () => {
