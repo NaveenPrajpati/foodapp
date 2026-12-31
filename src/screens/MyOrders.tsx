@@ -27,9 +27,12 @@ export default function MyOrders() {
   const {allKitchens} = useAppSelector(state => state.dashboard);
   const [cancelling, setCancelling] = useState<Order>();
 
+  const {isLogin} = useAppSelector(state => state.userReducer);
   const load = useCallback(() => {
-    dispatch(fetchOrders());
-  }, [dispatch]);
+    if (isLogin) {
+      dispatch(fetchOrders());
+    }
+  }, [dispatch, isLogin]);
   useFocusEffect(load);
 
   const orderAgain = (order: Order) => {
@@ -48,6 +51,15 @@ export default function MyOrders() {
     navigation.navigate('CartPage');
   };
 
+  if (!isLogin) {
+    return (
+      <Message
+        text="Log in to see your orders"
+        action="Log in"
+        onAction={() => navigation.navigate('Login')}
+      />
+    );
+  }
   return (
     <>
       <FlatList

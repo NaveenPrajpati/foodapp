@@ -1,4 +1,4 @@
-import {Alert} from 'react-native';
+import {Alert, Share} from 'react-native';
 import RazorpayCheckout from 'react-native-razorpay';
 import React from 'react';
 import {
@@ -9,7 +9,12 @@ import {
   waitFor,
 } from '@testing-library/react-native';
 import App from '../App';
-import {logout, setOnBoardingStatus} from '../src/redux/slices/customerSlice';
+import {navigationRef} from '../src/navigationRef';
+import {
+  logout,
+  setGuestPlace,
+  setOnBoardingStatus,
+} from '../src/redux/slices/customerSlice';
 import {emptyCart} from '../src/redux/slices/cartSlice';
 import {store} from '../src/redux/store';
 import {api} from '../src/services/api';
@@ -37,6 +42,7 @@ const kitchens = [
     distanceKm: 6.3,
     deliveryFee: 70,
     takesLaterOrders: true,
+    estimateMinutes: 45,
     ratings: {average: 4.25, totalReviews: 8},
     menuItems: [
       dish('d1', 'Dal', 'k1'),
@@ -80,6 +86,18 @@ const order = {
   deliveryAddress: customer.address[0],
   chats: [],
   rating: 0,
+  expectedAt: new Date(2024, 0, 1).toISOString(), // long ago
+};
+
+const ticket = {
+  _id: 't1',
+  status: 'answered',
+  order: {_id: 'o1', orderNumber: 7},
+  messages: [
+    {text: 'Where is it?', fromSupport: false},
+    {text: 'Almost there', fromSupport: true},
+  ],
+  updatedAt: new Date().toISOString(),
 };
 
 const payment = {
@@ -98,8 +116,14 @@ const onlineOrder = () =>
     : {order: unpaid, payment};
 
 const quoteFor = (body: string) => {
-  const {couponCode} = JSON.parse(body ?? '{}');
-  const quote = {itemsPrice: 324, deliveryFee: 50, totalPrice: 374};
+  const {couponCode, tip} = JSON.parse(body ?? '{}');
+  const quote = {
+    itemsPrice: 324,
+    deliveryFee: 50,
+    estimateMinutes: 55,
+    tip,
+    totalPrice: 374 + (tip ?? 0),
+  };
   if (couponCode === 'TASTY') {
     return {...quote, couponCode, discount: 32, totalPrice: 342};
   }
@@ -157,6 +181,19 @@ beforeAll(() => {
         },
       ],
       ['/customer/quote', url === '/customer/quote' && quoteFor(config.data)],
+      [
+        '/customer/config',
+        {support: {phone: '1800123456'}, referral: {reward: 50, minOrder: 200}},
+      ],
+      [
+        '/customer/referral',
+        {code: 'ASHA22', friends: 3, rewards: 1, reward: 50, minOrder: 200},
+      ],
+      [
+        '/customer/tickets',
+        config.method === 'post' ? {message: 'Sent', ticket} : [ticket],
+      ],
+      ['/customer/tickets/t1/messages', {ticket}],
       [
         '/customer/coupons',
         [{code: 'TASTY', type: 'percent', value: 10, maxDiscount: 50}],
@@ -221,6 +258,11 @@ beforeEach(() => {
 
 const logIn = async () => {
   await render(<App />);
+  await fireEvent.press(await screen.findByText('Log in'));
+  await fillIn();
+};
+
+const fillIn = async () => {
   await fireEvent.changeText(
     await screen.findByPlaceholderText('Phone'),
     customer.phone,
@@ -230,15 +272,16 @@ const logIn = async () => {
     'secret-pass',
   );
   await fireEvent.press(screen.getAllByText('Login')[1]);
-  await screen.findByText('Night Kitchen');
+  await waitFor(() => expect(screen.queryByText('Login')).toBeNull());
 };
 
 test('shows what is wrong with the login form', async () => {
   await render(<App />);
+  await fireEvent.press(await screen.findByText('Log in'));
   await fireEvent.press((await screen.findAllByText('Login'))[1]);
   await screen.findByText('Phone number is required');
   screen.getByText('Password is required');
-  expect(requests).toHaveLength(0);
+  expect(requests.some(it => it.url.includes('login'))).toBe(false);
 });
 
 test('a customer can log in, order food and cancel the order', async () => {
@@ -429,7 +472,7 @@ test('kitchens and prices are for the chosen address', async () => {
 test('a kitchen page shows its menu and reviews', async () => {
   await logIn();
   screen.getByText('★ 4.3 (8)');
-  screen.getByText('6.3 km away · ₹70 delivery');
+  screen.getByText('6.3 km away · ₹70 delivery · about 45 min');
   await fireEvent.press(screen.getByLabelText('Home Kitchen page'));
   await screen.findByText('Chicken Curry');
   await fireEvent.press(screen.getByText('Reviews'));
@@ -481,12 +524,107 @@ test('asks before replacing a cart from another kitchen', async () => {
   alert.mockRestore();
 });
 
-test('logging out returns to the login screen and clears private data', async () => {
+test('a guest fills a cart and logs in to order it', async () => {
+  await render(<App />);
+  await screen.findByText('Choose your location to see kitchens near you');
+  await fireEvent.press((await screen.findAllByText('Dal'))[0]);
+  await fireEvent.press(await screen.findByText('Add to cart'));
+  await fireEvent.press(screen.getByLabelText('Cart, 1 items'));
+  await screen.findByText('Food ₹90, plus delivery');
+  // Nothing that needs an account was asked for.
+  expect(
+    requests
+      .map(it => it.url)
+      .filter(
+        url => !['/customer/allKitchens', '/customer/config'].includes(url),
+      ),
+  ).toEqual([]);
+  await fireEvent.press(screen.getByText('Log in to order'));
+  await fillIn();
+  await screen.findByText('₹374'); // the same cart, with the real price
+  await fireEvent.press(screen.getByText('Checkout'));
+  await screen.findByText('With you in about 55 min');
+});
+
+test('a guest sees kitchens near the chosen place', async () => {
+  await render(<App />);
+  await act(async () => {
+    store.dispatch(
+      setGuestPlace({
+        latitude: 19,
+        longitude: 72,
+        display_name: 'Marine Drive',
+      }),
+    );
+  });
+  await screen.findByText('Deliver to Marine Drive');
+  const last = requests
+    .filter(it => it.url === '/customer/allKitchens')
+    .at(-1)!;
+  expect(last.params).toEqual({lat: 19, lon: 72});
+});
+
+test('a tip is added to the price, but not when collecting the food', async () => {
+  await logIn();
+  await fireEvent.press(screen.getAllByText('Dal')[0]);
+  await fireEvent.press(await screen.findByText('Add to cart'));
+  await fireEvent.press(screen.getByLabelText('Cart, 1 items'));
+  await screen.findByText('₹374');
+  await fireEvent.press(screen.getByText('Checkout'));
+  await fireEvent.press(await screen.findByText('₹30'));
+  await screen.findByText('Place order  ₹404');
+  await fireEvent.press(screen.getByText('Cash on pickup'));
+  await screen.findByText('Place order  ₹374');
+  expect(screen.queryByText('₹30')).toBeNull();
+  await fireEvent.press(screen.getByText('Cash on delivery'));
+  await fireEvent.press(await screen.findByText('Place order  ₹404'));
+  await screen.findByText('Waiting for the kitchen');
+  const placed = requests.find(it => it.url === '/customer/placeOrder')!;
+  expect(JSON.parse(placed.data.get('orderData')).tip).toBe(30);
+});
+
+test('help about an order is asked and answered', async () => {
+  await logIn();
+  await fireEvent.press(screen.getByLabelText('My orders'));
+  await screen.findByText('This is taking longer than expected');
+  await fireEvent.press(screen.getAllByText('Help').at(-1)!);
+  await screen.findByText('About order #7 from Home Kitchen');
+  await screen.findByText('Call us on 1800123456');
+  await fireEvent.press(screen.getByText('Can I cancel my order?'));
+  screen.getByText(/until the kitchen starts/);
+  await fireEvent.changeText(
+    screen.getByPlaceholderText('What can we help you with?'),
+    ' Where is it? ',
+  );
+  await fireEvent.press(screen.getByText('Send'));
+  await screen.findByText('Almost there');
+  const asked = requests.find(
+    it => it.url === '/customer/tickets' && it.data !== undefined,
+  )!;
+  expect(JSON.parse(asked.data)).toEqual({text: 'Where is it?', orderId: 'o1'});
+});
+
+test('a customer can share an invite code', async () => {
+  const share = jest
+    .spyOn(Share, 'share')
+    .mockResolvedValue({action: 'sharedAction', activityType: undefined});
+  await logIn();
+  await act(async () => navigationRef.navigate('Invite'));
+  await screen.findByText('ASHA22');
+  await fireEvent.press(screen.getByText('Share my code'));
+  expect(share.mock.calls[0][0]).toMatchObject({
+    message: expect.stringContaining('ASHA22'),
+  });
+  share.mockRestore();
+});
+
+test('logging out keeps the kitchens on screen and clears private data', async () => {
   await logIn();
   act(() => {
     store.dispatch(logout());
   });
-  await screen.findByText('Forgot your password?');
+  await screen.findByText('Log in');
+  screen.getByText('Night Kitchen');
   const {userReducer, orders, cartReducer} = store.getState();
   expect(userReducer.token).toBeUndefined();
   expect(userReducer.userData).toBeNull();

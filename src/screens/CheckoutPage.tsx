@@ -4,6 +4,7 @@ import {useNavigation} from '@react-navigation/native';
 import {NativeStackNavigationProp} from '@react-navigation/native-stack';
 import {Asset, launchImageLibrary} from 'react-native-image-picker';
 import AppText from '../components/AppText';
+import Chip from '../components/Chip';
 import Container from '../components/Container';
 import CouponPicker from '../components/CouponPicker';
 import ButtonMy from '../components/elements/ButtonMy';
@@ -19,7 +20,7 @@ import {emptyCart} from '../redux/slices/cartSlice';
 import {setAddressId} from '../redux/slices/customerSlice';
 import {useAppDispatch, useAppSelector} from '../redux/store';
 import {orderItems, placeOrder} from '../services/operations/orderOperations';
-import {paymentOptions} from '../utils/constants';
+import {paymentOptions, tipOptions} from '../utils/constants';
 import {showToast} from '../utils/toast';
 import {saveQrImage} from '../utils/utilityFunctions';
 
@@ -46,11 +47,14 @@ export default function CheckoutPage() {
   const scheduledFor = wantsLater ? time : undefined;
 
   const [couponCode, setCouponCode] = useState('');
+  const isPickup = payment.id === 'cop';
+  const [chosenTip, setChosenTip] = useState(0);
+  const tip = isPickup || !chosenTip ? undefined : chosenTip;
   const {quote, error, retry} = useQuote(dishes, payment.method, {
     couponCode: couponCode || undefined,
     scheduledFor,
+    tip,
   });
-  const isPickup = payment.id === 'cop';
 
   const pickReceipt = async () => {
     const {assets} = await launchImageLibrary({
@@ -88,6 +92,7 @@ export default function CheckoutPage() {
         couponCode: quote.couponCode, // missing when it does not work
         orderNotes: note.trim(),
         scheduledFor,
+        tip,
       }),
     );
     if (payment.id === 'receipt' && receipt) {
@@ -209,7 +214,29 @@ export default function CheckoutPage() {
         error={quote?.couponError}
         onChange={setCouponCode}
       />
+      {!isPickup && (
+        <View className="my-2">
+          <AppText className="font-semibold">
+            Tip for the delivery person
+          </AppText>
+          <View className="mt-1 flex-row">
+            {tipOptions.map(amount => (
+              <Chip
+                key={amount}
+                label={amount ? `₹${amount}` : 'No tip'}
+                selected={amount === chosenTip}
+                onPress={() => setChosenTip(amount)}
+              />
+            ))}
+          </View>
+        </View>
+      )}
       <PriceSummery quote={quote} error={error} onRetry={retry} />
+      {quote?.estimateMinutes && (
+        <AppText className="p-2">
+          {isPickup ? 'Ready' : 'With you'} in about {quote.estimateMinutes} min
+        </AppText>
+      )}
       <ButtonMy
         textButton={quote ? `Place order  ₹${quote.totalPrice}` : 'Place order'}
         disabled={!quote || (wantsLater && !time)}

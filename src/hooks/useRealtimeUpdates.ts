@@ -19,14 +19,24 @@ type PaymentEvent = {orderId: string; orderNumber: number; message: string};
 type DishEvent = {kitchen: string; dishName: string; kitchenname: string};
 type KitchenEvent = {kitchen: string; status: Kitchen['status']};
 
+const showNews = ({title, body}: {title: string; body: string}) => {
+  onDisplayNotification(title, body);
+};
+
 /** Applies live events from the server for as long as the app is open. */
 export const useRealtimeUpdates = () => {
   const dispatch = useAppDispatch();
   const token = useAppSelector(state => state.userReducer.token);
   useSocketConnection(token);
 
-  useEffect(askForNotifications, []);
-  useEffect(startPush, []);
+  const isLogin = !!token;
+  useEffect(() => {
+    if (!isLogin) {
+      return undefined;
+    }
+    askForNotifications();
+    return startPush(); // stops when the customer logs out
+  }, [isLogin]);
 
   useSocketEvent(
     'updatedOrderStatus',
@@ -71,6 +81,9 @@ export const useRealtimeUpdates = () => {
       [dispatch],
     ),
   );
+
+  useSocketEvent('notice', showNews);
+  useSocketEvent('ticketUpdated', showNews);
 
   useSocketEvent(
     'newDishAdded',

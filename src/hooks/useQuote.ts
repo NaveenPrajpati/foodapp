@@ -10,7 +10,7 @@ type QuoteState = {quote?: Quote; error?: string};
 export const useQuote = (
   dishes: CartItem[],
   paymentMethod: PaymentMethod,
-  {couponCode, scheduledFor}: QuoteChoices = {},
+  {couponCode, scheduledFor, tip}: QuoteChoices = {},
 ) => {
   const [state, setState] = useState<QuoteState>({});
   const [attempt, setAttempt] = useState(0);
@@ -30,6 +30,7 @@ export const useQuote = (
         const {data} = await fetchQuote(dishes, paymentMethod, addressIndex, {
           couponCode,
           scheduledFor,
+          tip,
         });
         result = {quote: data};
       } catch (error) {
@@ -43,7 +44,15 @@ export const useQuote = (
       current = false;
       clearTimeout(timer);
     };
-  }, [dishes, paymentMethod, addressIndex, couponCode, scheduledFor, attempt]);
+  }, [
+    dishes,
+    paymentMethod,
+    addressIndex,
+    couponCode,
+    scheduledFor,
+    tip,
+    attempt,
+  ]);
 
   const retry = useCallback(() => setAttempt(value => value + 1), []);
   return {...state, retry};

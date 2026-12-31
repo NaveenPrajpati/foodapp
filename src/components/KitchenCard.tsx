@@ -9,10 +9,20 @@ import FavouriteButton from './FavouriteButton';
 import Stars from './Stars';
 
 /** "6.3 km away · ₹70 delivery", when the server knows the address. */
-export const deliveryText = ({distanceKm, deliveryFee}: Kitchen) =>
+export const deliveryText = ({
+  distanceKm,
+  deliveryFee,
+  estimateMinutes,
+}: Kitchen) =>
   distanceKm === undefined
     ? undefined
-    : `${distanceKm} km away · ₹${deliveryFee} delivery`;
+    : [
+        `${distanceKm} km away`,
+        `₹${deliveryFee} delivery`,
+        estimateMinutes && `about ${estimateMinutes} min`,
+      ]
+        .filter(Boolean)
+        .join(' · ');
 
 export const openText = ({status, openingTime, takesLaterOrders}: Kitchen) => {
   if (status === 'open') {

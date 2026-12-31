@@ -17,6 +17,9 @@ export type StackParams = {
   MapPicker: undefined;
   TrackOrder: {orderId: string};
   Profile: undefined;
+  Help: {orderId?: string} | undefined;
+  HelpRequest: {ticketId: string};
+  Invite: undefined;
 };
 
 declare global {

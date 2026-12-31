@@ -36,6 +36,7 @@ export default function Dashboard() {
   const [vegOnly, setVegOnly] = useState(false);
 
   const navigation = useNavigation();
+  const {isLogin} = useAppSelector(state => state.userReducer);
   const {address} = useDeliveryAddress();
   const [lon, lat] = toCoordinates(address?.location?.coordinates) ?? [];
 
@@ -104,13 +105,17 @@ export default function Dashboard() {
         <TouchableOpacity
           accessibilityRole="button"
           accessibilityLabel="Change delivery address"
-          onPress={() => navigation.navigate('AddressList')}
+          onPress={() =>
+            navigation.navigate(isLogin ? 'AddressList' : 'MapPicker')
+          }
           className="m-1 flex-row items-center">
           <VectorIcon iconName="map-marker" size={20} color="#16a34a" />
           <AppText className="ml-2 flex-1 font-semibold" numberOfLines={1}>
             {address
               ? `Deliver to ${address.address}`
-              : 'Add your address to see kitchens near you'}
+              : isLogin
+                ? 'Add your address to see kitchens near you'
+                : 'Choose your location to see kitchens near you'}
           </AppText>
           <VectorIcon
             iconName="keyboard-arrow-down"

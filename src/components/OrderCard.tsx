@@ -13,7 +13,7 @@ import {
   trackableStatuses,
 } from '../utils/constants';
 import {Order} from '../utils/types';
-import {formatDate} from '../utils/utilityFunctions';
+import {formatDate, formatTime} from '../utils/utilityFunctions';
 import AppText from './AppText';
 import Card from './Card';
 import ButtonMy from './elements/ButtonMy';
@@ -34,6 +34,11 @@ const statusColor = (status: Order['status']) => {
     ? 'text-red-500'
     : 'text-yellow-600';
 };
+
+const expectedText = (time: string) =>
+  Date.parse(time) > Date.now()
+    ? `Expected around ${formatTime(time)}`
+    : 'This is taking longer than expected';
 
 const RatingRow = ({
   label,
@@ -136,6 +141,9 @@ export default function OrderCard({
         <Text className={`font-semibold ${statusColor(order.status)}`}>
           {orderStatusLabel[order.status]}
         </Text>
+        {order.expectedAt && !order.scheduledFor && (
+          <AppText>{expectedText(order.expectedAt)}</AppText>
+        )}
         {order.scheduledFor && (
           <AppText className="font-semibold">
             For {formatDate(order.scheduledFor)}
@@ -189,6 +197,7 @@ export default function OrderCard({
               ? 'Pick up at the kitchen'
               : `Deliver to: ${order.deliveryAddress?.address ?? ''}`}
           </AppText>
+          {!!order.tip && <AppText>Tip: ₹{order.tip}</AppText>}
           {!!order.discount && (
             <AppText>
               Coupon {order.couponCode}: ₹{order.discount} off
@@ -208,6 +217,11 @@ export default function OrderCard({
       )}
 
       <View className="flex-row flex-wrap justify-end">
+        <Action
+          icon="question-circle"
+          label="Help"
+          onPress={() => navigation.navigate('Help', {orderId: order._id})}
+        />
         {finished && (
           <Action icon="repeat" label="Order again" onPress={onReorder} />
         )}

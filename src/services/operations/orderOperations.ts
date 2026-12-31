@@ -16,7 +16,11 @@ export const orderItems = (dishes: CartItem[]) =>
     extras,
   }));
 
-export type QuoteChoices = {couponCode?: string; scheduledFor?: string};
+export type QuoteChoices = {
+  couponCode?: string;
+  scheduledFor?: string;
+  tip?: number;
+};
 
 export const fetchQuote = (
   dishes: CartItem[],

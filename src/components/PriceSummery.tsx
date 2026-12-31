@@ -33,6 +33,7 @@ export default function PriceSummery({
     <View className="my-2">
       {row('Subtotal', quote.itemsPrice)}
       {row('Delivery', quote.deliveryFee)}
+      {!!quote.tip && row('Tip', quote.tip)}
       {!!quote.discount && row('Coupon', -quote.discount)}
       {row('Total', quote.totalPrice)}
     </View>

@@ -20,13 +20,15 @@ import {AddressSchema} from '../utils/validation';
 type AddressListProps = NativeStackScreenProps<StackParams, 'AddressList'>;
 
 export default function AddressList({navigation, route}: AddressListProps) {
-  const place = route.params?.place;
   const dispatch = useAppDispatch();
-  const {userData} = useAppSelector(state => state.userReducer);
+  const {userData, guestPlace} = useAppSelector(state => state.userReducer);
   const {index: chosen} = useDeliveryAddress();
   if (!userData) {
     return null;
   }
+  // Someone who looked around before logging in has chosen a place already.
+  const place =
+    route.params?.place ?? (userData.address.length ? undefined : guestPlace);
 
   const confirmDelete = ({_id, address}: Address) =>
     Alert.alert('Delete this address?', address, [

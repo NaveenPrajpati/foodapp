@@ -16,7 +16,13 @@ export const loginUser = apiThunk<
 
 export const registerUser = apiThunk<
   AuthResult,
-  {name: string; phone: string; email: string; password: string}
+  {
+    name: string;
+    phone: string;
+    email: string;
+    password: string;
+    referralCode?: string;
+  }
 >('auth/registerUser', data => api.post('/auth/registerCustomer', data));
 
 export const requestPasswordReset = apiThunk<{message: string}, string>(

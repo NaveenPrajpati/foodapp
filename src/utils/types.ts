@@ -52,6 +52,7 @@ export interface Kitchen {
   // Only when the server was told where the customer is.
   distanceKm?: number;
   deliveryFee?: number;
+  estimateMinutes?: number;
   ratings?: {average?: number; totalReviews?: number};
 }
 
@@ -121,6 +122,8 @@ export interface Order {
   scheduledFor?: string; // without it, as soon as possible
   itemsPrice?: number;
   deliveryFee?: number;
+  tip?: number;
+  expectedAt?: string; // missing once it is finished
   discount?: number;
   couponCode?: string;
   totalPrice: number;
@@ -161,10 +164,35 @@ export interface Coupon {
 export interface Quote {
   itemsPrice: number;
   deliveryFee: number;
+  tip?: number;
+  estimateMinutes?: number;
   discount?: number;
   couponCode?: string;
   couponError?: string; // why the coupon was not used
   totalPrice: number;
+}
+
+/** Settings of the server that the app shows. */
+export interface AppConfig {
+  support: {phone?: string; email?: string};
+  referral?: {reward: number; minOrder: number}; // missing when it is off
+}
+
+export interface Referral {
+  code: string;
+  friends: number;
+  rewards: number;
+  reward?: number;
+  minOrder?: number;
+}
+
+/** A question to the support team. */
+export interface Ticket {
+  _id: string;
+  status: 'waiting' | 'answered' | 'closed';
+  order?: {_id: string; orderNumber: number} | null;
+  messages: {text: string; fromSupport: boolean; at: string}[];
+  updatedAt: string;
 }
 
 /** A point chosen on the map, with whatever address the map service knows. */

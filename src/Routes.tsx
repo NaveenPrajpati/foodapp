@@ -23,6 +23,9 @@ import CartPage from './screens/CartPage';
 import ChatScreen from './screens/ChatScreen';
 import CheckoutPage from './screens/CheckoutPage';
 import Dashboard from './screens/Dashboard';
+import Help from './screens/Help';
+import HelpRequest from './screens/HelpRequest';
+import Invite from './screens/Invite';
 import KitchenPage from './screens/KitchenPage';
 import MapPicker from './screens/MapPicker';
 import MyOrders from './screens/MyOrders';
@@ -132,30 +135,43 @@ export default function Routes() {
       ref={navigationRef}
       theme={isDarkMode ? DarkTheme : DefaultTheme}>
       <StatusBar barStyle="light-content" />
-      {/* Which screens exist depends on the login, so logging in or out moves
-          to the right one without any navigation code. */}
+      {/* Some screens only exist with or without a login. Logging in or out
+          closes them, which shows the screen that was open before. */}
       <Stack.Navigator
         screenOptions={{
           ...headerColors,
           contentStyle: {paddingBottom: bottom},
         }}>
+        {!isLogin && !hasSeenOnboarding && (
+          <Stack.Screen
+            name="Onboarding"
+            component={MyPager}
+            options={fullScreen}
+          />
+        )}
+        <Stack.Screen
+          name="RootStack"
+          component={RootStack}
+          options={fullScreen}
+        />
+        <Stack.Screen
+          name="KitchenPage"
+          component={KitchenPage}
+          options={{title: 'Kitchen', headerRight: CartButton}}
+        />
+        <Stack.Screen
+          name="CartPage"
+          component={CartPage}
+          options={{title: 'Your cart'}}
+        />
+        <Stack.Screen
+          name="MapPicker"
+          component={MapPicker}
+          options={{title: 'Choose a location'}}
+        />
+        <Stack.Screen name="Help" component={Help} options={{title: 'Help'}} />
         {isLogin ? (
           <>
-            <Stack.Screen
-              name="RootStack"
-              component={RootStack}
-              options={fullScreen}
-            />
-            <Stack.Screen
-              name="KitchenPage"
-              component={KitchenPage}
-              options={{title: 'Kitchen', headerRight: CartButton}}
-            />
-            <Stack.Screen
-              name="CartPage"
-              component={CartPage}
-              options={{title: 'Your cart'}}
-            />
             <Stack.Screen
               name="CheckoutPage"
               component={CheckoutPage}
@@ -165,11 +181,6 @@ export default function Routes() {
               name="AddressList"
               component={AddressList}
               options={{title: 'My addresses'}}
-            />
-            <Stack.Screen
-              name="MapPicker"
-              component={MapPicker}
-              options={{title: 'Choose a location'}}
             />
             <Stack.Screen
               name="TrackOrder"
@@ -186,16 +197,19 @@ export default function Routes() {
               component={Profile}
               options={{title: 'My profile'}}
             />
+            <Stack.Screen
+              name="Invite"
+              component={Invite}
+              options={{title: 'Invite friends'}}
+            />
+            <Stack.Screen
+              name="HelpRequest"
+              component={HelpRequest}
+              options={{title: 'Your question'}}
+            />
           </>
         ) : (
           <>
-            {!hasSeenOnboarding && (
-              <Stack.Screen
-                name="Onboarding"
-                component={MyPager}
-                options={fullScreen}
-              />
-            )}
             <Stack.Screen name="Login" component={Login} options={fullScreen} />
             <Stack.Screen
               name="Signup"

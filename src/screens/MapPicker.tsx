@@ -11,6 +11,8 @@ import MapView, {PROVIDER_GOOGLE, Region} from 'react-native-maps';
 import ButtonMy from '../components/elements/ButtonMy';
 import VectorIcon from '../components/VectorIcon';
 import {StackParams} from '../navigation';
+import {setGuestPlace} from '../redux/slices/customerSlice';
+import {useAppDispatch, useAppSelector} from '../redux/store';
 import {errorMessage} from '../services/api';
 import {describePlace, searchPlace} from '../services/geo';
 import {showToast} from '../utils/toast';
@@ -28,6 +30,8 @@ const START: Region = {
 type MapPickerProps = NativeStackScreenProps<StackParams, 'MapPicker'>;
 
 export default function MapPicker({navigation}: MapPickerProps) {
+  const dispatch = useAppDispatch();
+  const {isLogin} = useAppSelector(state => state.userReducer);
   const map = useRef<MapView>(null);
   const [search, setSearch] = useState('');
   const [place, setPlace] = useState<Place>(START);
@@ -87,6 +91,15 @@ export default function MapPicker({navigation}: MapPickerProps) {
     }
   };
 
+  const choose = () => {
+    if (isLogin) {
+      navigation.popTo('AddressList', {place});
+    } else {
+      dispatch(setGuestPlace(place));
+      navigation.goBack();
+    }
+  };
+
   return (
     <View className="flex-1">
       <MapView
@@ -126,10 +139,7 @@ export default function MapPicker({navigation}: MapPickerProps) {
             {place.display_name}
           </Text>
         )}
-        <ButtonMy
-          textButton="Use this location"
-          onPress={() => navigation.popTo('AddressList', {place})}
-        />
+        <ButtonMy textButton="Use this location" onPress={choose} />
       </View>
     </View>
   );
