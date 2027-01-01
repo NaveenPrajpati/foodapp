@@ -3,9 +3,13 @@ import {isChatOpen} from '../navigationRef';
 import {setKitchenStatus} from '../redux/slices/dashboardSlice';
 import {messageReceived} from '../redux/slices/orderSlice';
 import {store, useAppDispatch, useAppSelector} from '../redux/store';
-import {fetchOrder} from '../services/operations/orderOperations';
+import {fetchOrder, fetchOrders} from '../services/operations/orderOperations';
 import {startPush} from '../services/push';
-import {useSocketConnection, useSocketEvent} from '../services/socket';
+import {
+  useCatchUp,
+  useSocketConnection,
+  useSocketEvent,
+} from '../services/socket';
 import {orderStatusLabel} from '../utils/constants';
 import {Kitchen, OrderStatus} from '../utils/types';
 import {
@@ -30,6 +34,13 @@ export const useRealtimeUpdates = () => {
   useSocketConnection(token);
 
   const isLogin = !!token;
+  useCatchUp(
+    useCallback(() => {
+      if (isLogin) {
+        dispatch(fetchOrders());
+      }
+    }, [dispatch, isLogin]),
+  );
   useEffect(() => {
     if (!isLogin) {
       return undefined;

@@ -183,7 +183,11 @@ beforeAll(() => {
       ['/customer/quote', url === '/customer/quote' && quoteFor(config.data)],
       [
         '/customer/config',
-        {support: {phone: '1800123456'}, referral: {reward: 50, minOrder: 200}},
+        {
+          support: {phone: '1800123456'},
+          referral: {reward: 50, minOrder: 200},
+          onlinePayment: true,
+        },
       ],
       [
         '/customer/referral',

@@ -12,6 +12,7 @@ import RadioRow from '../components/elements/RadioRow';
 import Message from '../components/Message';
 import PriceSummery from '../components/PriceSummery';
 import TimePicker from '../components/TimePicker';
+import {useConfig} from '../hooks/useConfig';
 import {useDeliveryAddress} from '../hooks/useDeliveryAddress';
 import {usePayOrder} from '../hooks/usePayOrder';
 import {useQuote} from '../hooks/useQuote';
@@ -31,6 +32,7 @@ export default function CheckoutPage() {
   const {addresses, address, index: addressIndex} = useDeliveryAddress();
   const payOrder = usePayOrder();
 
+  const canPayOnline = useConfig()?.onlinePayment !== false;
   const [payment, setPayment] = useState(paymentOptions[0]);
   const [note, setNote] = useState('');
   const [receipt, setReceipt] = useState<Asset>();
@@ -169,14 +171,16 @@ export default function CheckoutPage() {
       )}
 
       <AppText className="text-lg font-semibold">Payment</AppText>
-      {paymentOptions.map(item => (
-        <RadioRow
-          key={item.id}
-          label={item.label}
-          selected={item.id === payment.id}
-          onPress={() => setPayment(item)}
-        />
-      ))}
+      {paymentOptions
+        .filter(({id}) => id !== 'online' || canPayOnline)
+        .map(item => (
+          <RadioRow
+            key={item.id}
+            label={item.label}
+            selected={item.id === payment.id}
+            onPress={() => setPayment(item)}
+          />
+        ))}
 
       {payment.id === 'receipt' && (
         <View className="my-3 items-center">

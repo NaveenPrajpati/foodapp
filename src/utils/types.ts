@@ -176,6 +176,7 @@ export interface Quote {
 export interface AppConfig {
   support: {phone?: string; email?: string};
   referral?: {reward: number; minOrder: number}; // missing when it is off
+  onlinePayment?: boolean;
 }
 
 export interface Referral {

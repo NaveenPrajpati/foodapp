@@ -1,4 +1,5 @@
 import {useEffect} from 'react';
+import {AppState} from 'react-native';
 import {io} from 'socket.io-client';
 import {SERVER_URL} from '../config';
 import {getToken, renewTokens} from './api';
@@ -24,6 +25,25 @@ export const useSocketConnection = (token?: string) => {
       socket.disconnect();
     }
   }, [token]);
+};
+
+/**
+ * Loads again what may have changed while the phone slept or was offline, as
+ * events from that time are lost.
+ */
+export const useCatchUp = (load: () => void) => {
+  useEffect(() => {
+    socket.on('connect', load);
+    const subscription = AppState.addEventListener('change', state => {
+      if (state === 'active') {
+        load();
+      }
+    });
+    return () => {
+      socket.off('connect', load);
+      subscription.remove();
+    };
+  }, [load]);
 };
 
 /** Listens to one server event while the component is mounted. */
