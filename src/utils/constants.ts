@@ -30,6 +30,11 @@ export const commonQuestions = [
       'You only see kitchens that deliver to the address you chose. Try another address at the top of the first page.',
   },
   {
+    question: 'What is the delivery code for?',
+    answer:
+      'It shows that you got your food. You see it in My orders when your food is on the way. Tell it to the agent only after you have the food.',
+  },
+  {
     question: 'Who gets my tip?',
     answer: 'All of it goes to the person who brings your food.',
   },

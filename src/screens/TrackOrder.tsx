@@ -3,6 +3,7 @@ import {Image, StyleSheet, View} from 'react-native';
 import {NativeStackScreenProps} from '@react-navigation/native-stack';
 import MapView, {Marker, Polyline, PROVIDER_GOOGLE} from 'react-native-maps';
 import AppText from '../components/AppText';
+import DeliveryCode from '../components/DeliveryCode';
 import ButtonMy from '../components/elements/ButtonMy';
 import Message from '../components/Message';
 import {StackParams} from '../navigation';
@@ -134,6 +135,7 @@ export default function TrackOrder({route}: TrackOrderProps) {
             {(directions.distance / 1000).toFixed(1)} km
           </AppText>
         )}
+        <DeliveryCode order={order} />
         {agent?.phone && (
           <ButtonMy
             textButton={`Call ${agent.name}`}

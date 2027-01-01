@@ -2,10 +2,13 @@ import {AppState} from 'react-native';
 import {getApps} from '@react-native-firebase/app';
 import {
   deleteToken,
+  getInitialNotification,
   getMessaging,
   getToken,
+  onNotificationOpenedApp,
   onTokenRefresh,
 } from '@react-native-firebase/messaging';
+import {NotificationData} from '../utils/types';
 import {api, getToken as getSession} from './api';
 
 let registered = false;
@@ -41,6 +44,18 @@ export const startPush = () => {
       run(() => deleteToken(messaging));
     }
   };
+};
+
+/** For the server's notifications, which Android shows while the app is closed. */
+export const listenForPushTaps = (open: (data?: NotificationData) => void) => {
+  if (!getApps().length) {
+    return () => {};
+  }
+  const messaging = getMessaging();
+  getInitialNotification(messaging)
+    .then(message => open(message?.data))
+    .catch(() => {});
+  return onNotificationOpenedApp(messaging, message => open(message.data));
 };
 
 /** True when Android shows the server's notification, so the app should not. */

@@ -131,6 +131,7 @@ export interface Order {
   paymentStatus?: 'pending' | 'unverified' | 'verified';
   refund?: Refund;
   homeDelivery?: boolean;
+  deliveryCode?: string; // missing when the customer collects the food
   dishes: OrderedDish[];
   kitchen: {
     _id: string;
@@ -208,3 +209,11 @@ export interface Place {
     postcode?: string;
   };
 }
+
+/** Says what a notification is about. The server sends the same fields. */
+export type NotificationData = {
+  event?: string;
+  orderId?: string;
+  ticketId?: string;
+  status?: string;
+};

@@ -3,8 +3,8 @@ import {AppRegistry} from 'react-native';
 import notifee from '@notifee/react-native';
 import App from './App';
 import {name as appName} from './app.json';
+import {handlePress} from './src/notificationTaps';
 
-// Notifee needs a handler. Pressing a notification opens the app by itself.
-notifee.onBackgroundEvent(async () => {});
+notifee.onBackgroundEvent(async event => handlePress(event));
 
 AppRegistry.registerComponent(appName, () => App);

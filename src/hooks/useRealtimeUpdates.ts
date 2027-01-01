@@ -21,10 +21,11 @@ type StatusEvent = {orderId: string; orderNumber: number; status: OrderStatus};
 type MessageEvent = {orderId: string; message: string};
 type PaymentEvent = {orderId: string; orderNumber: number; message: string};
 type DishEvent = {kitchen: string; dishName: string; kitchenname: string};
+type NewsEvent = {title: string; body: string; ticketId?: string};
 type KitchenEvent = {kitchen: string; status: Kitchen['status']};
 
-const showNews = ({title, body}: {title: string; body: string}) => {
-  onDisplayNotification(title, body);
+const showNews = ({title, body, ticketId}: NewsEvent) => {
+  onDisplayNotification(title, body, ticketId ? {ticketId} : {});
 };
 
 /** Applies live events from the server for as long as the app is open. */
@@ -57,6 +58,7 @@ export const useRealtimeUpdates = () => {
         onDisplayNotification(
           `Order #${orderNumber}`,
           orderStatusLabel[status] ?? status,
+          {orderId},
         );
       },
       [dispatch],
@@ -68,7 +70,7 @@ export const useRealtimeUpdates = () => {
     useCallback(
       ({orderId, orderNumber, message}: PaymentEvent) => {
         dispatch(fetchOrder(orderId));
-        onDisplayNotification(`Order #${orderNumber}`, message);
+        onDisplayNotification(`Order #${orderNumber}`, message, {orderId});
       },
       [dispatch],
     ),
@@ -86,6 +88,7 @@ export const useRealtimeUpdates = () => {
               ? 'Message from the kitchen'
               : 'Message from your delivery agent',
             event.message.slice(separator + 1),
+            {event: 'receiveMessage', orderId: event.orderId},
           );
         }
       },

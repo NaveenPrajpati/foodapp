@@ -17,6 +17,7 @@ import VectorIcon, {IconSet} from './components/VectorIcon';
 import {useRealtimeUpdates} from './hooks/useRealtimeUpdates';
 import {DrawerParams, StackParams, TabParams} from './navigation';
 import {navigationRef} from './navigationRef';
+import {openWaiting, useNotificationTaps} from './notificationTaps';
 import {useAppSelector} from './redux/store';
 import AddressList from './screens/AddressList';
 import CartPage from './screens/CartPage';
@@ -116,6 +117,7 @@ function RootStack() {
 }
 
 export default function Routes() {
+  useNotificationTaps();
   const {bottom} = useSafeAreaInsets();
   const {isLogin, isDarkMode, hasSeenOnboarding} = useAppSelector(
     state => state.userReducer,
@@ -133,6 +135,7 @@ export default function Routes() {
   return (
     <NavigationContainer
       ref={navigationRef}
+      onReady={openWaiting}
       theme={isDarkMode ? DarkTheme : DefaultTheme}>
       <StatusBar barStyle="light-content" />
       {/* Some screens only exist with or without a login. Logging in or out

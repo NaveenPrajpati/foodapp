@@ -1,8 +1,17 @@
 import {AppState} from 'react-native';
 import {getApps} from '@react-native-firebase/app';
-import {deleteToken, onTokenRefresh} from '@react-native-firebase/messaging';
+import {
+  deleteToken,
+  getInitialNotification,
+  onNotificationOpenedApp,
+  onTokenRefresh,
+} from '@react-native-firebase/messaging';
 import {api, connectSession} from '../src/services/api';
-import {isShownByPush, startPush} from '../src/services/push.android';
+import {
+  isShownByPush,
+  listenForPushTaps,
+  startPush,
+} from '../src/services/push.android';
 
 jest.mock('@react-native-firebase/app', () => ({getApps: jest.fn(() => [{}])}));
 jest.mock('@react-native-firebase/messaging', () => ({
@@ -10,6 +19,8 @@ jest.mock('@react-native-firebase/messaging', () => ({
   getToken: jest.fn(async () => 'phone-1'),
   deleteToken: jest.fn(async () => {}),
   onTokenRefresh: jest.fn(() => jest.fn()),
+  getInitialNotification: jest.fn(async () => ({data: {orderId: 'o1'}})),
+  onNotificationOpenedApp: jest.fn(() => jest.fn()),
 }));
 
 let session: string | undefined = 't1';
@@ -30,6 +41,20 @@ test('does nothing without a Firebase setup', () => {
   expect(startPush()).toBeUndefined();
   expect(post).not.toHaveBeenCalled();
   expect(isShownByPush()).toBe(false);
+});
+
+test('tells what a tapped notification is about', async () => {
+  const open = jest.fn();
+  (getApps as jest.Mock).mockReturnValueOnce([]);
+  listenForPushTaps(open)();
+  expect(getInitialNotification).not.toHaveBeenCalled();
+
+  listenForPushTaps(open); // a tap started the app
+  await settle();
+  expect(open.mock.calls).toEqual([[{orderId: 'o1'}]]);
+  const [, onTap] = (onNotificationOpenedApp as jest.Mock).mock.calls[0];
+  onTap({data: {ticketId: 't1'}});
+  expect(open).toHaveBeenLastCalledWith({ticketId: 't1'});
 });
 
 test('registers the phone, and forgets it only after logging out', async () => {

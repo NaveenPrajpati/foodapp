@@ -16,6 +16,7 @@ import {Order} from '../utils/types';
 import {formatDate, formatTime} from '../utils/utilityFunctions';
 import AppText from './AppText';
 import Card from './Card';
+import DeliveryCode from './DeliveryCode';
 import ButtonMy from './elements/ButtonMy';
 import InputTag from './elements/InputTag';
 import VectorIcon from './VectorIcon';
@@ -164,6 +165,7 @@ export default function OrderCard({
           />
         </View>
       </TouchableOpacity>
+      <DeliveryCode order={order} />
 
       {expanded && (
         <View className="border-t border-gray-200 pt-2">

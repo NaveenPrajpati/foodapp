@@ -10,7 +10,7 @@ import {
 } from '@dr.pogodin/react-native-fs';
 import {isShownByPush} from '../services/push';
 import {showToast} from './toast';
-import {Coordinates} from './types';
+import {Coordinates, NotificationData} from './types';
 
 // The permission is asked for below, with a reason.
 Geolocation.setRNConfiguration({
@@ -81,7 +81,11 @@ export const askForNotifications = () => {
     });
 };
 
-export const onDisplayNotification = async (title: string, body: string) => {
+export const onDisplayNotification = async (
+  title: string,
+  body: string,
+  data: NotificationData = {},
+) => {
   if (isShownByPush()) {
     return;
   }
@@ -90,6 +94,7 @@ export const onDisplayNotification = async (title: string, body: string) => {
     await notifee.displayNotification({
       title,
       body,
+      data,
       android: {
         channelId: await channel,
         color: '#6495ed',

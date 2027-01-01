@@ -4,6 +4,7 @@ import {useFocusEffect, useNavigation} from '@react-navigation/native';
 import Message from '../components/Message';
 import CancelModal from '../components/modals/CancelModal';
 import OrderCard from '../components/OrderCard';
+import {useTappedFirst} from '../hooks/useTappedFirst';
 import {setCart} from '../redux/slices/cartSlice';
 import {useAppDispatch, useAppSelector} from '../redux/store';
 import {fetchOrders, updateOrder} from '../services/operations/orderOperations';
@@ -24,6 +25,7 @@ export default function MyOrders() {
   const dispatch = useAppDispatch();
   const navigation = useNavigation();
   const {allOrders, loading} = useAppSelector(state => state.orders);
+  const {orders, tapped} = useTappedFirst(allOrders);
   const {allKitchens} = useAppSelector(state => state.dashboard);
   const [cancelling, setCancelling] = useState<Order>();
 
@@ -63,8 +65,9 @@ export default function MyOrders() {
   return (
     <>
       <FlatList
+        key={tapped} // starts at the top again
         className="flex-1 bg-white dark:bg-neutral-900"
-        data={allOrders}
+        data={orders}
         keyExtractor={order => order._id}
         refreshing={loading}
         onRefresh={load}

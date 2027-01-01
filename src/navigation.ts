@@ -1,7 +1,10 @@
 import {NavigatorScreenParams} from '@react-navigation/native';
 import {Place} from './utils/types';
 
-export type TabParams = {Dashboard: undefined; MyOrders: undefined};
+export type TabParams = {
+  Dashboard: undefined;
+  MyOrders: {orderId?: string} | undefined;
+};
 export type DrawerParams = {Home: NavigatorScreenParams<TabParams> | undefined};
 export type StackParams = {
   Onboarding: undefined;
